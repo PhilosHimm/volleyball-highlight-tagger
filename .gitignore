@@ -1,0 +1,20 @@
+# Only code is kept here. Everything else (videos, clips, tags, names, screenshots, models) is ignored by default.
+/*
+!/.gitignore
+!/README.md
+!/*.bat
+!/tagger/
+!/tools/
+**/__pycache__/
+/tagger/*
+!/tagger/*.py
+!/tagger/page.html
+/tools/*
+!/tools/suggest2/
+!/tools/highlight/
+/tools/suggest2/*
+!/tools/suggest2/*.py
+/tools/suggest2/look_out.py
+/tools/suggest2/truth.py
+/tools/highlight/*
+!/tools/highlight/*.py
