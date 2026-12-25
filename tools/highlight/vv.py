@@ -1,11 +1,13 @@
 """VolleyVision actions on a picture: [(action, score, x1,y1,x2,y2)], in the picture's own pixels."""
 import numpy as np,cv2,openvino as ov
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
 NAMES=('block','defense','serve','set','spike');_m={}
 def net(threads=0):
     if 'm' not in _m:
         c=ov.Core();cfg={'PERFORMANCE_HINT':'LATENCY'}
         if threads:cfg['INFERENCE_NUM_THREADS']=threads
-        _m['m']=c.compile_model('D:/volleyball/models/volleyvision/actions.xml','CPU',cfg)
+        _m['m']=c.compile_model(ROOT/'models/volleyvision/actions.xml','CPU',cfg)
     return _m['m']
 def box(im,N=640):
     h,w=im.shape[:2];s=N/max(h,w);r=cv2.resize(im,(round(w*s),round(h*s)));o=np.full((N,N,3),114,np.uint8);y,x=(N-r.shape[0])//2,(N-r.shape[1])//2;o[y:y+r.shape[0],x:x+r.shape[1]]=r;return o,s,x,y

@@ -142,6 +142,12 @@ def clip_counts(pid):
     return {k: v for k, v in n.items() if v}
 
 
+def span(r, mode="highlight"):
+    """Start and end of a clip: the highlight itself, or the whole rally around it."""
+    a, b = r.get("full") or (r["start"], r["end"])
+    return (min(a, r["start"]), max(b, r["end"])) if mode == "full" else (r["start"], r["end"])
+
+
 def save(name, new):
     """Only rallies come from the page. A stale tab cannot overwrite newer tags."""
     with LOCK:
@@ -151,8 +157,11 @@ def save(name, new):
         ids = {p["id"] for p in roster()}
         for r in new["rallies"]:
             r["start"], r["end"] = float(r["start"]), float(r["end"])
-            if not 0 <= r["start"] < r["end"] <= cur["duration"] + 0.1:
-                raise ValueError("Rally times are out of range")
+            if r.get("full"):
+                a, b = r["full"]; r["full"] = [float(a), float(b)]
+            a, b = span(r, "full")
+            if not (r["start"] < r["end"] and 0 <= a < b <= cur["duration"] + 0.1):
+                raise ValueError("Highlight times are out of range")
             if any(t["player"] not in ids for t in r["tags"]):
                 raise ValueError("A tagged player is no longer on the list. Reload the page.")
         cur.update(rallies=sorted(new["rallies"], key=lambda r: r["start"]), rev=cur["rev"] + 1)
@@ -188,8 +197,8 @@ def recorded(path):
         return ""
 
 
-def export(name, mode, seconds, chosen=None):
-    """chosen: ids of the players to export, or None for everyone."""
+def export(name, mode, chosen=None):
+    """mode: "highlight" or "full". chosen: ids of the players to export, or None for everyone."""
     try:
         st = load(name)
         src = Path(st["source"])
@@ -210,17 +219,17 @@ def export(name, mode, seconds, chosen=None):
                 tags = [t for t in r["tags"] if t["player"] == p["id"]]
                 if r["status"] != "tagged" or not tags:
                     continue
-                start = max(r["start"], r["end"] - seconds) if mode == "ending" else r["start"]
-                key = f"{round(start*1000):09d}_{round(r['end']*1000):09d}.mp4"
-                need[key] = (start, r["end"])
+                start, end = span(r, mode)
+                key = f"{round(start*1000):09d}_{round(end*1000):09d}.mp4"
+                need[key] = (start, end)
                 acts = "-".join(dict.fromkeys(t["action"] for t in tags if t.get("action"))) or "highlight"
-                a, b = original_span(st, start, r["end"])
+                a, b = original_span(st, start, end)
                 clips.append((key, f"{len(clips)+1:02d}_{safe(acts)}_{clock(a, '')}-{clock(b, '')}.mp4",
                               f"{len(clips)+1:>2}.  {clock(a)} - {clock(b)}   {acts}"))
             if clips:
                 jobs.append((p["name"], label, clips))
         if not jobs:
-            raise RuntimeError("No tagged rallies for the chosen players." if chosen is not None else "No tagged rallies yet.")
+            raise RuntimeError("No tagged highlights for the chosen players." if chosen is not None else "No tagged highlights yet.")
         JOB.update(total=len(need) + len(jobs))
         for key, (a, b) in need.items():
             JOB["message"] = f"Cutting clip {JOB['done']+1} of {len(need)}"
@@ -281,7 +290,7 @@ def find_clip(st, clip):
     return p, r, tag
 
 
-def export_one(name, mode, seconds, clip):
+def export_one(name, mode, clip):
     """Save one clip to its own folder. Player exports never touch that folder."""
     try:
         st = load(name)
@@ -291,13 +300,13 @@ def export_one(name, mode, seconds, clip):
             raise RuntimeError(f"The original video is missing: {src}")
         out, cache = HIGHLIGHTS / name / SINGLE, SESSIONS / name / "clips"
         out.mkdir(parents=True, exist_ok=True); cache.mkdir(exist_ok=True)
-        start = max(r["start"], r["end"] - seconds) if mode == "ending" else r["start"]
-        cut = cache / f"{round(start*1000):09d}_{round(r['end']*1000):09d}.mp4"
+        start, end = span(r, mode)
+        cut = cache / f"{round(start*1000):09d}_{round(end*1000):09d}.mp4"
         JOB.update(total=1, message="Cutting the clip")
         if not cut.exists():
             tmp = cache / f"partial_{cut.name}"
-            convert(src, tmp, 1080, start, r["end"] - start, cfr=True, qp=20); tmp.replace(cut)
-        a, b = original_span(st, start, r["end"])
+            convert(src, tmp, 1080, start, end - start, cfr=True, qp=20); tmp.replace(cut)
+        a, b = original_span(st, start, end)
         dst = out / f"{safe(p['name'])}_{safe(tag.get('action') or 'highlight')}_{clock(a, '')}-{clock(b, '')}.mp4"
         shutil.copyfile(cut, dst)
         JOB.update(done=1, message=f"Saved {dst.name}")
@@ -412,9 +421,8 @@ class Handler(BaseHTTPRequestHandler):
                 if JOB["running"]:
                     return self.reply(409, {"error": "An export is already running"})
                 JOB.update(running=True, done=0, total=0, message="Starting", error="", results=[])
-            seconds = min(max(float(data.get("seconds", 8)), 2), 60)
             job = (export_one, clip) if clip is not None else (export, chosen)
-            threading.Thread(target=job[0], args=(data["session"], data.get("mode"), seconds, job[1]), daemon=False).start()
+            threading.Thread(target=job[0], args=(data["session"], data.get("mode"), job[1]), daemon=False).start()
             self.reply(202, JOB)
         elif p == ["api", "open"]:
             folder_of(data["session"]); d = HIGHLIGHTS / data["session"] / (SINGLE if data.get("single") else "")

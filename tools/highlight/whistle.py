@@ -3,7 +3,7 @@ import sys,json,subprocess,numpy as np
 from pathlib import Path
 from scipy.signal import stft
 from scipy.ndimage import median_filter,label
-B=Path('D:/volleyball/sessions');SR=16000;H=256
+B=Path(__file__).resolve().parents[2]/'sessions';SR=16000;H=256
 def sound(video):
     p=subprocess.run(['ffmpeg','-v','error','-i',str(video),'-vn','-ac','2','-ar',str(SR),'-f','s16le','-'],capture_output=True,check=True).stdout
     return np.frombuffer(p,'<i2').reshape(-1,2).astype('f4')/32768

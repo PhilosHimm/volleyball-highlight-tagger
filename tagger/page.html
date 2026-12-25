@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rally tagger</title>
+<title>Highlight tagger</title>
 <style>
 :root{color-scheme:dark;--bg:#14171c;--panel:#1d2229;--line:#343b46;--text:#eef1f5;--dim:#a5afbd;--ball:#ffd02e;--court:#3f7cff;--ok:#5fd08a;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -41,6 +41,7 @@ video{display:block;width:100%;max-height:calc(100dvh - 420px);background:#000;b
 #win{position:absolute;top:0;height:100%;border:1px solid #fff9;border-radius:3px;pointer-events:none;z-index:2}
 #zoom{height:64px}
 #zoom .seg{position:absolute;top:20px;bottom:6px;border-radius:4px;background:#3f7cff66;pointer-events:none}
+#zoom .seg.whole{background:none;border:1px dashed #7d8aa0;box-shadow:none}
 #zoom .seg.cur.tagged{background:#268650}#zoom .seg.maybe{background:#52607999}#zoom .seg.tagged{background:#26865099}#zoom .seg.skipped{background:#343b46}
 #zoom .seg.notrally,#zoom .seg.cur.notrally{background:#a8383b99}
 #zoom .seg.cur{z-index:1;background-color:#2f63cc;box-shadow:inset 0 0 0 2px var(--ball)}
@@ -50,7 +51,7 @@ video{display:block;width:100%;max-height:calc(100dvh - 420px);background:#000;b
 .grip::before{content:"";position:absolute;inset:-4px -6px}
 #tip{position:fixed;z-index:9;transform:translate(-50%,-100%);background:#0e1116;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:12px;pointer-events:none;font-variant-numeric:tabular-nums}
 #now{font-variant-numeric:tabular-nums;font-weight:600}#now span{color:var(--dim);font-weight:400}
-#times{margin:8px 0 0;font-variant-numeric:tabular-nums}#times b{color:var(--ball);font-weight:600;user-select:all}#times span{color:var(--dim);font-size:13px;margin-left:8px}
+#times{margin:8px 0 0;font-variant-numeric:tabular-nums}#times b{color:var(--ball);font-weight:600;user-select:all}#times span{color:var(--dim);font-size:13px;margin-left:8px}#times #tFull{margin:0;font-size:inherit}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #title{font-weight:600;font-variant-numeric:tabular-nums;margin-right:auto}
 #title span{color:var(--dim);font-weight:400}
@@ -119,7 +120,7 @@ progress{width:100%;accent-color:var(--ball)}
 </head>
 <body>
 <header>
-  <h1>Rally tagger</h1>
+  <h1>Highlight tagger</h1>
   <select id="session" aria-label="Video"></select>
   <span id="count"></span><span id="save" role="status"></span>
   <button id="openSm" hidden>Label players</button>
@@ -128,11 +129,11 @@ progress{width:100%;accent-color:var(--ball)}
 </header>
 <p id="empty" hidden>No videos are ready yet. Drag a video onto “1 - Drop videos here.bat”, then reload this page.</p>
 <main hidden>
-  <section id="left" aria-label="Rally">
+  <section id="left" aria-label="Highlight">
     <video id="v" playsinline preload="auto"></video>
     <div id="strip" class="bar" role="group" aria-label="Whole video"><div id="win"></div><div id="head" class="head"></div></div>
     <div id="zoom" class="bar" role="group" aria-label="Zoomed timeline"><div id="zhead" class="head"></div>
-      <div class="grip" id="gStart" role="slider" tabindex="0" aria-label="Rally start"></div><div class="grip" id="gEnd" role="slider" tabindex="0" aria-label="Rally end"></div></div>
+      <div class="grip" id="gStart" role="slider" tabindex="0" aria-label="Highlight start"></div><div class="grip" id="gEnd" role="slider" tabindex="0" aria-label="Highlight end"></div></div>
     <div class="row" style="margin:6px 0 10px">
       <div id="now"></div>
       <button id="playBtn">Play</button>
@@ -141,20 +142,20 @@ progress{width:100%;accent-color:var(--ball)}
     <div class="row">
       <div id="title" aria-live="polite"></div>
       <button data-do="prev">Previous</button>
-      <select id="jump" aria-label="Go to rally"></select>
+      <select id="jump" aria-label="Go to highlight"></select>
       <button data-do="next" class="main">Next</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <button data-do="ending">Replay ending <kbd>R</kbd></button>
+      <button data-do="replay">Replay highlight <kbd>R</kbd></button>
       <button data-do="full">Full rally <kbd>F</kbd></button>
-      <button data-do="skip" title="A real rally, but no highlight">Skip <kbd>X</kbd></button>
-      <button data-do="not" id="notBtn">Not a rally <kbd>Z</kbd></button>
+      <button data-do="skip" title="A real highlight, but not for your players">Skip <kbd>X</kbd></button>
+      <button data-do="not" id="notBtn">Not a highlight <kbd>Z</kbd></button>
     </div>
-    <p id="times" hidden>In the original video: rally <b id="tRally"></b>, exported clip <b id="tClip"></b> <span id="tFile"></span></p>
+    <p id="times" hidden>In the original video: highlight <b id="tClip"></b><span id="tFull">, full rally <b id="tRally"></b></span> <span id="tFile"></span></p>
     <div class="row" style="margin-top:8px">
       <button data-do="start">Start here <kbd>[</kbd></button>
       <button data-do="end">End here <kbd>]</kbd></button>
-      <button data-do="add">Add missed rally <kbd>N</kbd></button>
+      <button data-do="add">Add missed highlight <kbd>N</kbd></button>
       <button id="undo" style="margin-left:auto" hidden>Undo delete <kbd>Ctrl Z</kbd></button>
       <button data-do="remove" id="remove">Delete section <kbd>Del</kbd></button>
     </div>
@@ -175,8 +176,8 @@ progress{width:100%;accent-color:var(--ball)}
       <h2>Keys</h2>
       <dl>
         <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>Accept a suggestion</dd>
-        <dt><kbd>Enter</kbd></dt><dd>Next rally</dd>
-        <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>Previous rally</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Next highlight</dd>
+        <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>Previous highlight</dd>
         <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move 1 second</dd>
         <dt><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move 10 seconds</dd>
@@ -229,10 +230,10 @@ progress{width:100%;accent-color:var(--ball)}
     <h2 id="hlT" style="margin:0 8px 0 0">Highlights</h2>
     <label id="hWhoL">Player <select id="hWho" autofocus></select></label>
     <label id="hVidL">Video <select id="hVid"></select></label>
-    <label id="hLenL">Show <select id="hLen"><option value="full">Full rallies</option><option value="ending"></option></select></label>
+    <label id="hLenL">Show <select id="hLen"><option value="highlight">Highlights only</option><option value="full">Full rallies</option></select></label>
     <button id="hClose" style="margin-left:auto">Close</button>
   </div>
-  <p id="hEmpty" hidden>No highlights yet. Tag a player on a rally and it will show up here.</p>
+  <p id="hEmpty" hidden>No highlights yet. Tag a player on a clip and it will show up here.</p>
   <div id="hMain">
     <div id="hChips" class="row" role="group" aria-label="Filter by action"></div>
     <div id="hBody">
@@ -261,7 +262,7 @@ progress{width:100%;accent-color:var(--ball)}
       <div id="whoList"></div>
     </fieldset>
     <p class="hint" id="expInfo"></p>
-    <label><input type="radio" name="mode" value="ending" checked> Last <input id="secs" type="number" min="2" max="60" value="8" style="width:72px" aria-label="Seconds"> seconds of each rally</label>
+    <label><input type="radio" name="mode" value="highlight" checked> Highlights only</label>
     <label><input type="radio" name="mode" value="full"> Full rallies</label>
     <progress id="bar" hidden aria-label="Export progress"></progress>
     <p id="expMsg" role="status"></p>
@@ -279,7 +280,9 @@ let S=null, sug={}, cur=null, last=null, stopAt=null, dirty=false, saving=null, 
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 // Times as they appear in the video on your phone, rounded outwards like the export.
 const orig=(a,b,s=S)=>{const o=s.offset??0,c=t=>t>=3600?`${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`:fmt(t);return `${c(Math.floor(a+o+.001))}–${c(Math.ceil(b+o-.001))}`};
-const clipStart=r=>document.querySelector('[name=mode]:checked').value==='full'?r.start:Math.max(r.start,r.end-Math.min(Math.max(+$('secs').value||8,2),60));
+// A highlight runs from start to end; `full` is the whole rally around it.
+const whole=r=>r.full?[Math.min(r.full[0],r.start),Math.max(r.full[1],r.end)]:[r.start,r.end];
+const on=(r,t)=>t>=r.start&&t<=r.end,near=(r,t)=>{const [a,b]=whole(r);return t>=a&&t<=b};
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const get=async(u,body)=>{const r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error),{status:r.status});return j};
 
@@ -303,13 +306,12 @@ async function flush(){
 addEventListener('beforeunload',e=>{if((dirty||saving)&&!blocked){flush().catch(()=>{});e.preventDefault()}});
 
 function play(from,to){stopAt=to;seek(from,true);v.play().catch(()=>{})}
-const ending=()=>play(Math.max(cur.start,cur.end-8),cur.end);
 function pick(r,auto=true){cur=r;last=r.tags.at(-1)?.player??null;frame();draw();if(auto)play(r.start,r.end);else seek(r.start)}
-// Next and Previous pass over anything marked as not a rally.
+// Next and Previous pass over anything marked as not a highlight.
 const real=r=>r.status!=='notrally';
-function step(d){const L=S.rallies.filter(r=>real(r)||r===cur),t=v.currentTime,to=cur?L[L.indexOf(cur)+d]:d>0?L.find(r=>r.start>t):L.findLast(r=>r.start<t);if(to)pick(to);else{v.pause();note(d>0?'That was the last rally':'This is the first rally')}}
+function step(d){const L=S.rallies.filter(r=>real(r)||r===cur),t=v.currentTime,to=cur?L[L.indexOf(cur)+d]:d>0?L.find(r=>r.start>t):L.findLast(r=>r.start<t);if(to)pick(to);else{v.pause();note(d>0?'That was the last highlight':'This is the first highlight')}}
 function toggle(p){
-  if(!cur)return note('No rally here. Press N to add one');
+  if(!cur)return note('No highlight here. Press N to add one');
   if(cur.tags.some(t=>t.player===p.id)){cur.tags=cur.tags.filter(t=>t.player!==p.id);last=cur.tags.at(-1)?.player??null}
   else{cur.tags.push({player:p.id,action:null});last=p.id}
   cur.status=cur.tags.length?'tagged':'todo';changed();
@@ -338,18 +340,18 @@ $('jump').onchange=e=>{const r=S.rallies.find(r=>r.id===e.target.value);e.target
 let jumpSig='';
 function drawJump(){
   const who=t=>(S.players.find(p=>p.id===t.player)?.name??'')+(t.action?` ${t.action}`:'');
-  const rows=S.rallies.map((r,i)=>[r.id,`${i+1}.  ${orig(r.start,r.end)}  ${r.tags.length?r.tags.map(who).join(', '):{notrally:'not a rally',skipped:'skipped'}[r.status]??(r.kind==='maybe'?'maybe':'to do')}`]),sig=JSON.stringify(rows);
-  if(sig!==jumpSig){jumpSig=sig;const none=el('option',{value:'',textContent:rows.length?'Go to rally…':'No rallies',disabled:true,hidden:true});$('jump').replaceChildren(none,...rows.map(([value,textContent])=>el('option',{value,textContent})))}
+  const rows=S.rallies.map((r,i)=>[r.id,`${i+1}.  ${orig(r.start,r.end)}  ${r.tags.length?r.tags.map(who).join(', '):{notrally:'not a highlight',skipped:'skipped'}[r.status]??(r.kind==='maybe'?'maybe':'to do')}`]),sig=JSON.stringify(rows);
+  if(sig!==jumpSig){jumpSig=sig;const none=el('option',{value:'',textContent:rows.length?'Go to highlight…':'No highlights',disabled:true,hidden:true});$('jump').replaceChildren(none,...rows.map(([value,textContent])=>el('option',{value,textContent})))}
   $('jump').value=cur?.id??'';$('jump').disabled=!rows.length;
 }
 const DO={
-  prev:()=>step(-1),next:()=>step(1),ending,full:()=>play(cur.start,cur.end),
+  prev:()=>step(-1),next:()=>step(1),replay:()=>play(cur.start,cur.end),full:()=>play(...whole(cur)),
   skip(){cur.tags=[];last=null;cur.status='skipped';changed();step(1)},
   not(){if(!real(cur)){cur.status='todo';return changed()}cur.tags=[];last=null;cur.status='notrally';changed();step(1)},
   start(){const t=v.currentTime;if(t>=cur.end-1)return note('Start must be before the end');cur.start=+t.toFixed(2);changed()},
   end(){const t=Math.min(v.currentTime,S.duration);if(t<=cur.start+1)return note('End must be after the start');cur.end=+t.toFixed(2);stopAt=null;changed()},
   add(){const t=v.currentTime,r={id:'m'+Date.now(),start:+Math.max(0,t-8).toFixed(2),end:+Math.min(S.duration,t+2).toFixed(2),kind:'manual',status:'todo',tags:[]};
-    S.rallies.push(r);S.rallies.sort((a,b)=>a.start-b.start);cur=r;last=null;stopAt=null;frame();changed();note('Rally added. Drag its yellow edges to adjust')},
+    S.rallies.push(r);S.rallies.sort((a,b)=>a.start-b.start);cur=r;last=null;stopAt=null;frame();changed();note('Highlight added. Drag its yellow edges to adjust')},
   remove(){const i=S.rallies.indexOf(cur);gone.push(cur);S.rallies.splice(i,1);cur=S.rallies[Math.min(i,S.rallies.length-1)]??null;last=null;v.pause();changed();if(cur)pick(cur,false)}
 };
 document.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{if(cur||['add','prev','next'].includes(b.dataset.do))DO[b.dataset.do]()});
@@ -358,16 +360,16 @@ function draw(){
   // Lists are rebuilt, so keep the place of someone moving through them with Tab.
   const f=document.activeElement,box=f?.matches(':focus-visible')&&f.closest('#players,#acts,#strip,#sug'),at=box?[...box.querySelectorAll('button')].indexOf(f):-1;
   const strip=$('strip');strip.querySelectorAll('button').forEach(b=>b.remove());
-  S.rallies.forEach((r,i)=>{const b=el('button',{className:`${r.kind} ${r.status}`,textContent:i+1,onclick:()=>pick(r)});
+  S.rallies.forEach((r,i)=>{const b=el('button',{className:`${r.kind} ${r.status}`,textContent:(r.end-r.start)/S.duration*strip.clientWidth>=String(i+1).length*7+3?i+1:'',onclick:()=>pick(r)});
     b.style.left=r.start/S.duration*100+'%';b.style.width=(r.end-r.start)/S.duration*100+'%';
-    b.setAttribute('aria-current',r===cur);b.setAttribute('aria-label',`Rally ${i+1} at ${orig(r.start,r.end)}${!real(r)?', not a rally':r.status==='todo'?', not tagged':', '+r.status}${r.kind==='maybe'&&real(r)?', maybe a rally':''}`);strip.append(b)});
+    b.setAttribute('aria-current',r===cur);b.setAttribute('aria-label',`Highlight ${i+1} at ${orig(r.start,r.end)}${!real(r)?', not a highlight':r.status==='todo'?', not tagged':', '+r.status}${r.kind==='maybe'&&real(r)?', maybe a highlight':''}`);strip.append(b)});
   drawZoom();
   $('notBtn').setAttribute('aria-pressed',!!cur&&!real(cur));
-  $('title').replaceChildren(...(cur?[`Rally ${S.rallies.indexOf(cur)+1} of ${S.rallies.length} `,el('span',{textContent:`${!real(cur)?' · not a rally, press Z to undo':cur.kind==='maybe'&&cur.status==='todo'?' · might not be a rally':''}${cur.status==='skipped'?' · skipped':''}`})]:[S.rallies.length?'Between rallies. Press N to add one here.':'No rallies found. Play the video and press N to add one.']));
+  $('title').replaceChildren(...(cur?[`Highlight ${S.rallies.indexOf(cur)+1} of ${S.rallies.length} `,el('span',{textContent:`${!real(cur)?' · not a highlight, press Z to undo':cur.kind==='maybe'&&cur.status==='todo'?' · might not be a highlight':''}${cur.status==='skipped'?' · skipped':''}`})]:[S.rallies.length?'Between highlights. Press N to add one here.':'No highlights found. Play the video and press N to add one.']));
   $('times').hidden=!cur;
-  if(cur){$('tRally').textContent=orig(cur.start,cur.end);$('tClip').textContent=orig(clipStart(cur),cur.end);$('tFile').textContent=(S.original??S.source).split(/[\\/]/).pop()}
+  if(cur){$('tRally').textContent=orig(...whole(cur));$('tClip').textContent=orig(cur.start,cur.end);$('tFull').hidden=$('tRally').textContent===$('tClip').textContent;$('tFile').textContent=(S.original??S.source).split(/[\\/]/).pop()}
   $('remove').disabled=!cur;$('undo').hidden=!gone.length;drawJump();
-  $('count').textContent=`${S.rallies.filter(r=>r.status!=='todo').length} of ${S.rallies.length} rallies done`;
+  $('count').textContent=`${S.rallies.filter(r=>r.status!=='todo').length} of ${S.rallies.length} highlights done`;
   drawSug();$('noPlayers').hidden=S.players.length>0;
   $('players').replaceChildren(...S.players.map((p,i)=>{
     const t=cur?.tags.find(t=>t.player===p.id),n=S.rallies.filter(r=>r.tags.some(t=>t.player===p.id)).length;
@@ -414,7 +416,7 @@ v.onseeked=()=>{if(want!==null&&Math.abs(want-v.currentTime)>.02)v.currentTime=w
 let view={a:0,b:30},drag=null,skipClick=false;
 const MIN=4;
 function setView(a,span){span=Math.min(Math.max(span,MIN),S.duration);a=Math.min(Math.max(a,0),S.duration-span);view={a,b:a+span}}
-function frame(){if(cur){const m=Math.max(5,(cur.end-cur.start)*.25);setView(cur.start-m,cur.end-cur.start+2*m)}}
+function frame(){if(cur){const [a,b]=whole(cur),m=Math.max(5,(b-a)*.25);setView(a-m,b-a+2*m)}}
 function zoomBy(f,at=want??v.currentTime){const w=view.b-view.a;at=Math.min(Math.max(at,view.a),view.b);const n=Math.min(Math.max(w*f,MIN),S.duration);setView(at-(at-view.a)/w*n,n);drawZoom()}
 const zx=t=>(t-view.a)/(view.b-view.a)*100+'%';
 function heads(){
@@ -429,6 +431,7 @@ function drawZoom(){
   const z=$('zoom');z.querySelectorAll('.seg,.tick').forEach(e=>e.remove());
   const w=view.b-view.a,o=S.offset??0,gap=[1,2,5,10,15,30,60,120,300,600].find(g=>w/g<=8)??1200;
   for(let t=Math.ceil((view.a+o)/gap)*gap;t<view.b+o;t+=gap){const e=el('div',{className:'tick',textContent:fmt(t)});e.style.left=zx(t-o);z.prepend(e)}
+  if(cur&&real(cur)){const [a,b]=whole(cur),e=el('div',{className:'seg whole'});e.style.left=zx(a);e.style.width=(b-a)/w*100+'%';$('zhead').before(e)}
   for(const r of S.rallies)if(r.end>view.a&&r.start<view.b){const e=el('div',{className:`seg ${r.kind} ${r.status}${r===cur?' cur':''}`});e.style.left=zx(r.start);e.style.width=(r.end-r.start)/w*100+'%';$('zhead').before(e)}
   for(const [g,k] of [[$('gStart'),'start'],[$('gEnd'),'end']]){
     g.hidden=!cur||cur[k]<view.a-.01||cur[k]>view.b+.01;if(!cur)continue;
@@ -437,8 +440,8 @@ function drawZoom(){
   $('zIn').disabled=w<=MIN;$('zOut').disabled=w>=S.duration;
 }
 function trim(k,t){cur[k]=+(k==='start'?Math.min(Math.max(t,0),cur.end-1):Math.max(Math.min(t,S.duration),cur.start+1)).toFixed(2);seek(cur[k])}
-// Scrubbing the whole video selects the rally you land in, so a tag never goes to one you left.
-function selectAt(t){if(cur&&t>=cur.start&&t<=cur.end)return;const here=S.rallies.filter(r=>t>=r.start&&t<=r.end);cur=here.find(real)??here[0]??null;last=cur?.tags.at(-1)?.player??null;if(cur)frame();draw()}
+// Scrubbing the whole video selects the highlight you land in, so a tag never goes to one you left.
+function selectAt(t){if(cur&&on(cur,t))return;const here=S.rallies.filter(r=>on(r,t)),wide=S.rallies.filter(r=>near(r,t)),to=here.find(real)??here[0]??(wide.includes(cur)?cur:wide.find(real)??wide[0])??null;if(cur&&to===cur)return;cur=to;last=cur?.tags.at(-1)?.player??null;if(cur)frame();draw()}
 const timeAt=(bar,x)=>{const b=bar.getBoundingClientRect(),f=Math.min(Math.max((x-b.left)/b.width,0),1);return bar.id==='strip'?f*S.duration:view.a+f*(view.b-view.a)};
 for(const bar of [$('strip'),$('zoom')]){
   bar.onpointerdown=e=>{if(e.button)return;skipClick=false;const g=e.target.closest('.grip');drag={bar,x:e.clientX,grip:g&&(g.id==='gStart'?'start':'end'),moved:false,play:!v.paused}};
@@ -465,7 +468,7 @@ $('zoom').addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey||Math.ab
 $('zIn').onclick=()=>zoomBy(.5);$('zOut').onclick=()=>zoomBy(2);
 for(const [id,k] of [['gStart','start'],['gEnd','end']])$(id).onkeydown=e=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();v.pause();trim(k,cur[k]+d*(e.shiftKey?1:.1));changed()};
 (function tick(){if(S){heads();
-  // Watching straight through: move on to each rally as it starts, and keep it selected until the next.
+  // Watching straight through: move on to each highlight as it starts, and keep it selected until the next.
   if(!v.paused&&stopAt===null&&!v.seeking&&!drag&&!(cur&&v.currentTime>=cur.start&&v.currentTime<=cur.end)&&S.rallies.some(r=>real(r)&&v.currentTime>=r.start&&v.currentTime<=r.end))selectAt(v.currentTime);
   if(stopAt!==null&&!v.seeking&&v.currentTime>=stopAt){v.pause();stopAt=null}}requestAnimationFrame(tick)})();
 v.onerror=()=>lost();
@@ -491,7 +494,7 @@ addEventListener('keydown',e=>{
   else if(k==='n')f=DO.add;
   else if(k==='delete')f=cur&&DO.remove;
   else if(SK.includes(k))f=cur&&(()=>accept(SK.indexOf(k)));
-  else if(cur||S.players[PK.indexOf(k)]){const map={r:'ending',f:'full',x:'skip',z:'not','[':'start',']':'end'};
+  else if(cur||S.players[PK.indexOf(k)]){const map={r:'replay',f:'full',x:'skip',z:'not','[':'start',']':'end'};
     const a=ACTS.find(a=>a[0]===k),p=S.players[PK.indexOf(k)];
     if(map[k])f=cur&&DO[map[k]];else if(a)f=()=>act(a[1]);else if(p)f=()=>toggle(p)}
   // Enter and Space keep their normal job on a button reached with Tab.
@@ -503,8 +506,7 @@ addEventListener('keydown',e=>{
 // Highlights view: every clip tagged for one player, across all videos. Players are matched by name.
 const hv=$('hv'),nameKey=n=>n.trim().toLowerCase();
 let H=[],hShown=[],hi=-1,hActs=new Set(),hDone=true;
-const secs=()=>Math.min(Math.max(+$('secs').value||8,2),60);
-const hStart=h=>$('hLen').value==='full'?h.r.start:Math.max(h.r.start,h.r.end-secs());
+const hSpan=h=>$('hLen').value==='full'?whole(h.r):[h.r.start,h.r.end],hStart=h=>hSpan(h)[0],hEnd=h=>hSpan(h)[1];
 const inScope=()=>H.filter(h=>h.who===$('hWho').value&&(!$('hVid').value||h.s.name===$('hVid').value));
 $('openHl').onclick=async()=>{
   v.pause();let all;
@@ -513,7 +515,6 @@ $('openHl').onclick=async()=>{
   const was=$('hWho').value,who=new Map(H.map(h=>[h.who,h.name]));
   $('hWho').replaceChildren(...[...who].map(([k,n])=>el('option',{value:k,textContent:n})));
   if(who.has(was))$('hWho').value=was;
-  $('hLen').options[1].textContent=`Last ${secs()} seconds`;
   $('hEmpty').hidden=H.length>0;for(const i of ['hMain','hWhoL','hLenL','hVidL'])$(i).hidden=!H.length;
   hActs.clear();$('hOut').hidden=!exporting;$('hl').showModal();if(H.length)hVideos();
 };
@@ -534,19 +535,19 @@ function hList(){
   for(const b of $('hChips').children)b.setAttribute('aria-pressed',b.dataset.act?hActs.has(b.dataset.act):!hActs.size);
   hShown=inScope().filter(h=>!hActs.size||hActs.has(h.act));
   const many=new Set(hShown.map(h=>h.s.name)).size>1;
-  $('hList').replaceChildren(...hShown.map((h,i)=>el('li',{},el('button',{onclick:()=>hGo(i,true)},el('span',{},el('b',{textContent:h.act}),orig(hStart(h),h.r.end,h.s)),...(many?[el('small',{textContent:h.s.name})]:[])))));
+  $('hList').replaceChildren(...hShown.map((h,i)=>el('li',{},el('button',{onclick:()=>hGo(i,true)},el('span',{},el('b',{textContent:h.act}),orig(...hSpan(h),h.s)),...(many?[el('small',{textContent:h.s.name})]:[])))));
   // Keep the clip being watched if the filter still includes it.
   const at=hShown.indexOf(was);if(at>=0){hi=at;hMark()}else hGo(0,false);
 }
 function hMark(){
   [...$('hList').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-current',i===hi));
   $('hPrev').disabled=hi<=0;$('hNext').disabled=hi>=hShown.length-1;
-  const h=hShown[hi];$('hMsg').textContent=`Clip ${hi+1} of ${hShown.length}: ${h.act}, ${orig(hStart(h),h.r.end,h.s)} in ${(h.s.original??h.s.source).split(/[\\/]/).pop()}`;
+  const h=hShown[hi];$('hMsg').textContent=`Clip ${hi+1} of ${hShown.length}: ${h.act}, ${orig(...hSpan(h),h.s)} in ${(h.s.original??h.s.source).split(/[\\/]/).pop()}`;
 }
 function hGo(i,play){
   const h=hShown[i];if(!h)return;hi=i;
   const src='/video/'+encodeURIComponent(h.s.name);if(hv.getAttribute('src')!==src||hv.error)hv.src=src;
-  $('hSeek').max=Math.max(h.r.end-hStart(h)-.05,.1).toFixed(2);
+  $('hSeek').max=Math.max(hEnd(h)-hStart(h)-.05,.1).toFixed(2);
   hv.currentTime=hStart(h);hDone=false;hMark();
   $('hList').children[i].scrollIntoView({block:'nearest'});
   if(play)hv.play().catch(()=>{});else hv.pause();
@@ -562,11 +563,11 @@ $('hSeek').oninput=e=>{hDone=false;hv.currentTime=hStart(hShown[hi])+ +e.target.
 $('hClose').onclick=()=>$('hl').close();
 $('hl').onclose=()=>hv.pause();
 $('hl').onkeydown=e=>{if(e.key===' '&&H.length&&!e.target.matches('button,select,input[type=checkbox]')){e.preventDefault();hToggle()}};
-// Saves the clip exactly as it is shown here: its ending or the full rally.
+// Saves the clip exactly as it is shown here: the highlight or the full rally.
 let outName='';
 $('hExport').onclick=async()=>{
   if(exporting)return;const h=hShown[hi],mode=$('hLen').value;exporting=true;$('hExport').disabled=true;$('hOut').hidden=false;$('hOpen').hidden=true;$('hOutMsg').textContent='Exporting…';
-  try{await flush();await get('/api/export',{session:h.s.name,mode,seconds:secs(),clip:{rally:h.r.id,player:h.pid}});
+  try{await flush();await get('/api/export',{session:h.s.name,mode,clip:{rally:h.r.id,player:h.pid}});
     let j;do{await new Promise(r=>setTimeout(r,300));j=await get('/api/export')}while(j.running);
     if(j.error)throw new Error(j.error);
     outName=h.s.name;$('hOutMsg').textContent=j.message;$('hOpen').hidden=false;
@@ -578,7 +579,7 @@ $('hEdit').onclick=async()=>{const h=hShown[hi];$('hl').close();
 (function tick(){if($('hl').open&&hShown[hi]&&hv.readyState>=2&&!hv.seeking){
   const h=hShown[hi],a=hStart(h);if(!$('hSeek').matches(':active'))$('hSeek').value=hv.currentTime-a;
   $('hSeek').setAttribute('aria-valuetext',`${Math.max(0,hv.currentTime-a).toFixed(1)} seconds`);
-  if(!hDone&&(hv.currentTime>=h.r.end||hv.ended)){hDone=true;if($('hKeep').checked&&hi<hShown.length-1)hGo(hi+1,true);else hv.pause()}}
+  if(!hDone&&(hv.currentTime>=hEnd(h)||hv.ended)){hDone=true;if($('hKeep').checked&&hi<hShown.length-1)hGo(hi+1,true);else hv.pause()}}
   requestAnimationFrame(tick)})();
 
 // Label players: screenshots with a name on them, for suggesting who is in a clip.
@@ -623,7 +624,7 @@ let exporting=false;
 function drawWho(){
   const all=boxes(),ids=picked(),n=S.rallies.filter(r=>r.tags.some(t=>ids.includes(t.player))).length;
   $('whoAll').checked=ids.length===all.length;$('whoAll').indeterminate=ids.length>0&&ids.length<all.length;
-  $('expInfo').textContent=!all.length?'Tag at least one rally first.':!n?'Choose at least one player.':`${n} tagged ${n>1?'rallies':'rally'} for ${ids.length} player${ids.length>1?'s':''}. Each player gets separate clips, one combined reel and a list of times in the original video.${ids.length<all.length?' Earlier exports for the other players stay as they are.':''}`;
+  $('expInfo').textContent=!all.length?'Tag at least one highlight first.':!n?'Choose at least one player.':`${n} tagged ${n>1?'highlights':'highlight'} for ${ids.length} player${ids.length>1?'s':''}. Each player gets separate clips, one combined reel and a list of times in the original video.${ids.length<all.length?' Earlier exports for the other players stay as they are.':''}`;
   $('go').disabled=exporting||!n}
 $('whoAll').onchange=e=>{boxes().forEach(b=>b.checked=e.target.checked);drawWho()};
 $('whoList').onchange=drawWho;
@@ -632,14 +633,13 @@ $('openExport').onclick=()=>{v.pause();
     return c?[el('label',{},el('input',{type:'checkbox',value:p.id,checked:true}),el('b',{textContent:p.name}),el('small',{textContent:c===1?'1 clip':c+' clips'}))]:[]}));
   $('who').hidden=!boxes().length;$('allRow').hidden=boxes().length<2;drawWho();
   $('expMsg').textContent='';$('bar').hidden=true;$('openDir').hidden=true;$('exp').showModal()};
-$('expForm').onchange=draw;
 $('closeExp').onclick=()=>$('exp').close();
 $('openDir').onclick=()=>get('/api/open',{session:S.name}).catch(e=>$('expMsg').textContent=e.message);
 $('expForm').onsubmit=async e=>{e.preventDefault();const ids=picked();if(exporting||!ids.length)return;
   const players=ids.length===boxes().length?null:ids;exporting=true;$('go').disabled=true;$('openDir').hidden=true;
   const mode=new FormData(e.target).get('mode');
   try{await flush();
-    await get('/api/export',{session:S.name,mode,seconds:+$('secs').value,players});
+    await get('/api/export',{session:S.name,mode,players});
     $('bar').hidden=false;let j;
     do{await new Promise(r=>setTimeout(r,500));j=await get('/api/export');$('bar').max=j.total||1;$('bar').value=j.done;$('expMsg').textContent=j.message}while(j.running);
     if(j.error)throw new Error(j.error);

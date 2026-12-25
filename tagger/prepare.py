@@ -1,4 +1,4 @@
-"""Find the rallies in a video and create a tagging session.
+"""Find the highlights in a video and create a tagging session.
 
     python prepare.py VIDEO [VIDEO ...] [--redo]
 """
@@ -12,6 +12,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT / "fast-volleyball-tracking-inference"
 SESSIONS = ROOT / "sessions"
+HIGHLIGHTER = ROOT / "tools/highlight/highlights.py"
 MODEL = REPO / "ov/VballNetGridV3_seq9_grayscale_20260908_225156.xml"
 sys.path.insert(0, str(REPO / "src"))
 import inference_openvino_seq_gray_v2 as det  # noqa: E402
@@ -132,22 +133,22 @@ def prepare(video, redo):
     folder = SESSIONS / name
     state = folder / "state.json"
     if state.exists() and not redo:
-        print(f"{name}: already prepared, your tags are kept. Use --redo to find rallies again."); return
+        print(f"{name}: already prepared, your tags are kept. Use --redo to find highlights again."); return
     folder.mkdir(parents=True, exist_ok=True)
-    print(f"{name}\n1/3 Making a light copy for the browser"); t0 = time.time()
+    print(f"{name}\n1/4 Making a light copy for the browser"); t0 = time.time()
     proxy = folder / "proxy.mp4"
     tmp = folder / "proxy.partial.mp4"
     with turn("copy", COPIES):
         how = convert(video, tmp, 720, progress=True)
     tmp.replace(proxy)
-    t1 = time.time(); print(f"  {t1-t0:.0f}s ({how})\n2/3 Finding the ball")
+    t1 = time.time(); print(f"  {t1-t0:.0f}s ({how})\n2/4 Finding the ball")
     with turn("ball", SEARCHES):
         n = detect(proxy, folder / "ball.csv")
     t2 = time.time()
     times, duration = frame_times(proxy), probe_duration(proxy)
     if abs(len(times) - n) > 2:
         raise RuntimeError(f"Frame count mismatch: {len(times)} in the file, {n} decoded")
-    print("3/3 Finding rallies")
+    print("3/4 Finding rallies")
     work = folder / "work"
     shutil.rmtree(work, ignore_errors=True); (work / "session").mkdir(parents=True)
     shutil.copy(folder / "ball.csv", work / "session/ball.csv")
@@ -164,7 +165,12 @@ def prepare(video, redo):
     data = {"rev": 1, "name": name, "source": str(video), "duration": duration, "players": players, "rallies": rallies}
     state.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     sure = sum(x["kind"] == "auto" for x in rallies)
-    print(f"  {sure} rallies and {len(rallies)-sure} maybes. Total {time.time()-t0:.0f}s (copy {t1-t0:.0f}, ball {t2-t1:.0f})")
+    print(f"  {sure} rallies and {len(rallies)-sure} maybes\n4/4 Cutting each rally down to its highlight", flush=True)
+    with turn("highlight", SEARCHES):
+        r = subprocess.run([sys.executable, str(HIGHLIGHTER), "make", name])
+    if r.returncode:
+        print("  That step failed, so each clip shows the full rally instead. You can still tag and export.")
+    print(f"  Total {time.time()-t0:.0f}s (copy {t1-t0:.0f}, ball {t2-t1:.0f})")
 
 
 if __name__ == "__main__":

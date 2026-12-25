@@ -1,4 +1,4 @@
-import sys;sys.path[:0]=['D:/volleyball/tagger']
+import sys;from pathlib import Path;sys.path[:0]=[str(Path(__file__).resolve().parents[2]/'tagger')]
 from prepare import frame_times
 from ball import *;from flights import *
 def chain(name,r,A,TM):

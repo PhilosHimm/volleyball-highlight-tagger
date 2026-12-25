@@ -18,3 +18,4 @@
 /tools/suggest2/truth.py
 /tools/highlight/*
 !/tools/highlight/*.py
+!/tools/highlight/weights.json
