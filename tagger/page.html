@@ -127,7 +127,7 @@ progress{width:100%;accent-color:var(--ball)}
   <button id="openHl">View highlights</button>
   <button class="main" id="openExport">Export highlights</button>
 </header>
-<p id="empty" hidden>No videos are ready yet. Drag a video onto “1 - Drop videos here.bat”, then reload this page.</p>
+<p id="empty" hidden>No videos are ready yet. Drop a video on “Add volleyball videos” on your desktop (or on “1 - Drop videos here.bat” in the tagger’s folder), then reload this page.</p>
 <main hidden>
   <section id="left" aria-label="Highlight">
     <video id="v" playsinline preload="auto"></video>
@@ -477,7 +477,7 @@ let down=false;
 async function lost(){
   if(down)return;down=true;
   const t=v.currentTime;let waited=false;
-  for(;;){try{await get('/api/sessions');break}catch{waited=true;note('Disconnected. Open “2 - Tag players.bat” to continue.',true);await new Promise(r=>setTimeout(r,2000))}}
+  for(;;){try{await get('/api/sessions');break}catch{waited=true;note('Disconnected. Open the Highlight tagger again to continue.',true);await new Promise(r=>setTimeout(r,2000))}}
   down=false;
   if(v.error){if(!waited)return note('This video could not be played',true);v.src='/video/'+encodeURIComponent(S.name);v.currentTime=t}
   note('Reconnected');flush().catch(()=>{});
@@ -558,7 +558,7 @@ $('hLen').onchange=()=>{hList();hGo(hi,false)};
 $('hPrev').onclick=()=>hGo(hi-1,true);$('hNext').onclick=()=>hGo(hi+1,true);
 $('hPlay').onclick=hv.onclick=hToggle;
 hv.onplay=hv.onpause=()=>{$('hPlay').textContent=hv.paused?'Play':'Pause'};
-hv.onerror=()=>{$('hMsg').textContent='This video could not be loaded. Check that “2 - Tag players.bat” is still open.'};
+hv.onerror=()=>{$('hMsg').textContent='This video could not be loaded. Check that the Highlight tagger window is still open.'};
 $('hSeek').oninput=e=>{hDone=false;hv.currentTime=hStart(hShown[hi])+ +e.target.value};
 $('hClose').onclick=()=>$('hl').close();
 $('hl').onclose=()=>hv.pause();

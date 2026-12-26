@@ -5,10 +5,12 @@
 !/*.bat
 !/tagger/
 !/tools/
+!/setup/
 **/__pycache__/
 /tagger/*
 !/tagger/*.py
 !/tagger/page.html
+!/tagger/icon.ico
 /tools/*
 !/tools/suggest2/
 !/tools/highlight/

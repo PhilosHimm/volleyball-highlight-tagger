@@ -436,6 +436,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     url = f"http://127.0.0.1:{PORT}/"
     try:
+        ThreadingHTTPServer.allow_reuse_address = False   # otherwise Windows lets two taggers share the port
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
         print("The tagger is already running."); webbrowser.open(url); sys.exit()
