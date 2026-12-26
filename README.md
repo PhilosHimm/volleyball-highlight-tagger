@@ -25,7 +25,11 @@ You now have two icons on your desktop: **Add volleyball videos** and **Highligh
 
 Keep your original videos where they are, because clips are cut from them. Each clip also shows its times in the original video, so you can cut it on a phone instead.
 
-**Filming tips:** keep the camera still, for example on a tripod, hold it sideways (landscape), and keep the whole court in the picture. The ball has to be visible for a rally to be found.
+**Filming tips:**
+
+- Put the camera behind your team's end line, looking down the court. It has been used with a camera at about head height or lower, so a normal tripod is enough. Other positions haven't been tested.
+- Keep it still and sideways (landscape), with the whole court in the picture.
+- The ball has to be visible for a rally to be found.
 
 **To update,** close the Highlight tagger, download the newest package and run its `Setup.bat` with the same folder. Your games, tags and clips are kept.
 
