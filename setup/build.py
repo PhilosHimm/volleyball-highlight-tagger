@@ -15,8 +15,9 @@ README = """Highlight tagger
 
 1. Double-click Setup.bat and follow it. It takes 5 to 15 minutes, mostly downloading.
    If Windows shows "Windows protected your PC", choose More info, then Run anyway.
-2. Drop game videos on "Add volleyball videos" on your desktop.
-3. Open "Highlight tagger" on your desktop to tag players and export clips.
+2. Open "Highlight tagger" on your desktop and choose Add video. Getting a video ready takes about as long as the video.
+   You can also drop videos on "Add volleyball videos" on your desktop.
+3. Open the video from the home screen to tag players and export clips.
 
 It runs on this PC only. Your videos are not uploaded.
 Run Setup.bat from a newer package to update. Your games, tags and clips are kept.

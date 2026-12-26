@@ -34,6 +34,7 @@ Without Windows, the videos or the models:
 | `sessions/<name>/proxy.mp4`, `ball.csv` | 720p copy for the browser; ball per frame **in 1920x1080 coordinates** |
 | `sessions/<name>/highlights.json` | what the highlight finder chose, `{rally id: [start, end, point over, how sure]}`; the server doesn't read it |
 | `sessions/<name>/suggest.json` | suggestions, `{rally id: {action, players}}`, kept apart from tags |
+| `sessions/<name>/thumb.jpg` | picture for the home screen, made by the server on first use |
 | `sessions/<name>/clips/`, `exported.json` | cache of cut clips; list of files the last export wrote |
 | `players.json` | one roster `[{id, name}]` for all videos |
 | `samples/` | labelled screenshots (`samples.json`, `labels.json`, `img/`) and trained `heads.pkl`, `netplay.pkl` |
@@ -50,6 +51,8 @@ A rally is `{id, start, end, full, kind: auto|maybe|manual, status, tags: [{play
 - **Local only:** keep the bind to 127.0.0.1, the `Host` check and the JSON-only POST check; together they stop other websites from using the server.
 - **`media.convert`** tries GPU, then GPU filter with x264, then software. Keep the software path working.
 - **Duplicated logic:** time rounding and full-rally times exist in both `server.py` (`original_span`, `span`) and `page.html` (`orig`, `whole`). `full` is also read by `highlights.py` (`full`) and `tools/suggest2/ball.py` (`state`). Change them together.
+- **Home screen:** `#` in the address is home and `#<name>` is an open video (`route`, `go`). At home `S` is the empty `NONE`, never null, and `atHome` switches the editor's keys off. `GET /api/home` returns everything it shows; keep it cheap, it is polled every second while a video is being prepared.
+- **Add video:** the server opens a Windows file window (`choose`) because a browser won't reveal a file's path. It runs `prepare.py` one video at a time and reads its printed progress (`prepare_one`), so keep the `n/4`, `time=` and `N frames` texts in step with that. Closing the server stops it; a half-made session has no `state.json` and isn't listed.
 - `page.html` is one file of plain JavaScript with no dependencies. Player keys (`PK`), suggestion keys (`SK`), action keys (`ACTS`) and the shortcut map in the `keydown` handler must not collide.
 
 ### setup

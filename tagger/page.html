@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Highlight tagger</title>
+<link rel="icon" href="/icon.ico">
 <style>
 :root{color-scheme:dark;--bg:#14171c;--panel:#1d2229;--line:#343b46;--text:#eef1f5;--dim:#a5afbd;--ball:#ffd02e;--court:#3f7cff;--ok:#5fd08a;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -113,21 +114,101 @@ dialog h2{font-size:18px}
 #smOther{display:grid;gap:5px;margin:10px 0}
 @media(max-width:820px){#smBody{grid-template-columns:1fr}#smCrop{height:36vh}}
 progress{width:100%;accent-color:var(--ball)}
-#empty{padding:40px;max-width:60ch}
+#goHome{display:flex;gap:8px;align-items:center;font-weight:600;text-decoration:none;color:inherit;padding:4px 10px 4px 4px;border-radius:6px}
+#goHome:hover{background:#2a313b}
+#goHome img{width:26px;height:26px}
+#home{grid-row:1/-1;display:grid;grid-template-columns:232px minmax(0,1fr);height:100dvh}
+#side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:22px}
+#side h1{display:flex;gap:10px;align-items:center;padding:0 8px}
+#side h1 img{width:30px;height:30px}
+#side h2{padding:0 10px;color:var(--dim);font-size:13px;font-weight:600;margin-bottom:6px}
+#side ul{gap:2px;margin:0}
+#side li button{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:none;border-color:transparent;padding:8px 10px}
+#side li button:hover:not(:disabled){background:#2a313b}
+#side li button[aria-current]{background:#2a313b;font-weight:600}
+#side li button:disabled{opacity:1;color:var(--dim)}
+#side svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#side b{flex:1;min-width:0;font-weight:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#side small{color:var(--dim);font-variant-numeric:tabular-nums}
+#work{overflow-y:auto;padding:24px 28px 40px;scrollbar-gutter:stable}
+#work h2{font-size:20px;margin:0}
+#tiles{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2.4fr);gap:16px;margin-bottom:30px}
+#addVideo{display:grid;align-content:center;justify-items:start;gap:4px;padding:20px 22px;border-radius:10px;text-align:left;min-height:168px}
+#addVideo svg{width:34px;height:34px;margin-bottom:8px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round}
+#addVideo b{font-size:18px}#addVideo span{font-weight:400}
+#goOn{position:relative;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#goOn>img{width:100%;height:100%;min-height:168px;object-fit:cover;background:#0e1116}
+#goOn>div{padding:18px 20px;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}
+#goOn h3{font-size:20px;margin:0;overflow-wrap:anywhere}#goOn p{margin:0;color:var(--dim)}
+#goOn .line{height:14px;margin:6px 0 2px}
+#tiles.first{grid-template-columns:minmax(0,560px)}#tiles.first #addVideo{padding:36px}
+#adds{margin-bottom:30px}#adds ul{gap:8px;margin:12px 0 0}
+#adds li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+#adds b{font-weight:600;overflow-wrap:anywhere}#adds p{margin:0;color:var(--dim);grid-column:1;overflow-wrap:anywhere}#adds progress{grid-column:1/-1}
+#adds li.failed p{color:#ff9b8f}#adds li button{grid-column:2;grid-row:1/3}
+#shelf{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+#shelf label{margin-left:auto;color:var(--dim)}#shelf select{color:var(--text);margin-left:6px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 18px;margin:0}
+#grid li{display:block;min-width:0}
+.card{position:relative;display:grid;gap:3px;border-radius:8px}
+.card>img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0e1116;outline:1px solid #ffffff14;outline-offset:-1px}
+.card h3{font-size:15px;margin:8px 0 0;overflow-wrap:anywhere}
+.card p,.card footer{margin:0;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.card .time{position:absolute;right:8px;top:8px;background:#000c;border-radius:4px;padding:1px 6px;font-size:12px;font-variant-numeric:tabular-nums;color:#fff}
+.card footer{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:30px}
+.card footer button{padding:3px 9px;font-size:13px}
+.open{color:inherit;text-decoration:none}.open::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.open:focus-visible{outline:none}
+.card:has(.open:focus-visible),#goOn:has(.open:focus-visible){outline:2px solid var(--ball);outline-offset:4px}
+.card:has(.open:hover)>img{outline:2px solid var(--ball);outline-offset:-2px}
+#goOn:has(.open:hover){border-color:var(--ball)}
+.card button{position:relative;z-index:1}
+.new{color:var(--ball);margin-right:8px}
+.line{display:block;width:100%;height:8px;border-radius:3px;background:#0e1116;margin-top:6px}
+.line .todo{fill:var(--court)}.line .maybe{fill:#526079}.line .tagged{fill:#2f9e5f}.line .skipped{fill:#343b46}.line .notrally{fill:#a8383b}
+#key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:26px 0 0;padding:0;color:var(--dim);font-size:13px}
+#key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+#homeMsg{margin:-8px 0 10px;color:var(--dim);min-height:1.45em}#homeMsg.bad{color:#ff9b8f}
+@media(max-width:1080px){#tiles{grid-template-columns:1fr}#addVideo{min-height:0}}
+@media(max-width:820px){#home{grid-template-columns:1fr;height:auto}#side{border-right:0;border-bottom:1px solid var(--line);gap:14px}#side ul{display:flex;flex-wrap:wrap}#side li button{flex:none}#work{padding:20px 16px 32px}}
+@media(max-width:560px){#goOn{grid-template-columns:1fr}#goOn>img{aspect-ratio:16/9;height:auto}}
 [hidden]{display:none!important}
 @media(max-width:820px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Highlight tagger</h1>
+<div id="home" hidden>
+  <nav id="side" aria-label="Main">
+    <h1><img src="/icon.ico" alt="">Highlight tagger</h1>
+    <ul>
+      <li><button aria-current="page" id="sideVideos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 12h18"/></svg><b>Videos</b></button></li>
+      <li><button id="sideHl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg><b>Highlights</b></button></li>
+      <li id="sideSm" hidden><button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4.500 4-6.500 8-6.500s7.300 2 8 6.500"/></svg><b>Label players</b></button></li>
+    </ul>
+    <section id="team" aria-labelledby="teamT"><h2 id="teamT">Players</h2><ul id="teamList"></ul></section>
+  </nav>
+  <div id="work" role="main">
+    <p id="homeMsg" role="status"></p>
+    <div id="tiles">
+      <button id="addVideo" class="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><b>Add video</b><span id="addHint"></span></button>
+      <article id="goOn"></article>
+    </div>
+    <section id="adds" aria-labelledby="addsT" hidden><h2 id="addsT">Getting ready</h2><p id="addsTip" class="hint" style="margin:4px 0 0">You can tag other videos meanwhile. Keep the small Highlight tagger window open until these are done.</p><ul id="addList"></ul></section>
+    <section id="lib" aria-labelledby="libT">
+      <div id="shelf"><h2 id="libT">Videos</h2><label>Sort by <select id="sort"><option value="recent">Last opened</option><option value="name">Name</option><option value="left">Most left to tag</option></select></label></div>
+      <ul id="grid"></ul>
+      <p id="key"><span style="--c:#2f9e5f">Tagged</span><span style="--c:var(--court)">To do</span><span style="--c:#526079">Maybe</span><span style="--c:#343b46">Skipped</span><span style="--c:#a8383b">Not a highlight</span></p>
+    </section>
+  </div>
+</div>
+<header hidden>
+  <a id="goHome" href="#"><img src="/icon.ico" alt="">Home</a>
   <select id="session" aria-label="Video"></select>
   <span id="count"></span><span id="save" role="status"></span>
   <button id="openSm" hidden>Label players</button>
   <button id="openHl">View highlights</button>
   <button class="main" id="openExport">Export highlights</button>
 </header>
-<p id="empty" hidden>No videos are ready yet. Drop a video on “Add volleyball videos” on your desktop (or on “1 - Drop videos here.bat” in the tagger’s folder), then reload this page.</p>
 <main hidden>
   <section id="left" aria-label="Highlight">
     <video id="v" playsinline preload="auto"></video>
@@ -286,7 +367,8 @@ const on=(r,t)=>t>=r.start&&t<=r.end,near=(r,t)=>{const [a,b]=whole(r);return t>
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const get=async(u,body)=>{const r=await fetch(u,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error),{status:r.status});return j};
 
-function note(t,bad){$('save').textContent=t;$('save').className=bad?'bad':''}
+let atHome=true;
+function note(t,bad){for(const i of ['save','homeMsg']){$(i).textContent=(i==='homeMsg')===atHome?t:'';$(i).className=bad?'bad':''}}
 function changed(){dirty=true;note('Saving…');clearTimeout(timer);timer=setTimeout(()=>flush().catch(()=>{}),250);draw()}
 async function flush(){
   clearTimeout(timer);
@@ -484,8 +566,8 @@ async function lost(){
 }
 
 addEventListener('keydown',e=>{
-  if(S&&e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&gone.length&&!document.querySelector('dialog[open]')&&!e.target.matches('input')){e.preventDefault();return undo()}
-  if(!S||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]')||e.target.matches('input:not([type=radio]),select'))return;
+  if(!atHome&&S&&e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&gone.length&&!document.querySelector('dialog[open]')&&!e.target.matches('input')){e.preventDefault();return undo()}
+  if(atHome||!S||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]')||e.target.matches('input:not([type=radio]),select'))return;
   const k=e.key.toLowerCase();let f;
   if(k==='enter')f=()=>step(e.shiftKey?-1:1);
   else if(k===' ')f=()=>v.onclick();
@@ -508,16 +590,17 @@ const hv=$('hv'),nameKey=n=>n.trim().toLowerCase();
 let H=[],hShown=[],hi=-1,hActs=new Set(),hDone=true;
 const hSpan=h=>$('hLen').value==='full'?whole(h.r):[h.r.start,h.r.end],hStart=h=>hSpan(h)[0],hEnd=h=>hSpan(h)[1];
 const inScope=()=>H.filter(h=>h.who===$('hWho').value&&(!$('hVid').value||h.s.name===$('hVid').value));
-$('openHl').onclick=async()=>{
+$('openHl').onclick=$('sideHl').onclick=()=>reels();
+async function reels(whose){
   v.pause();let all;
   try{all=await Promise.all([...$('session').options].map(o=>o.value===S.name?S:get('/api/state/'+encodeURIComponent(o.value))))}catch(e){return note('Could not load highlights',true)}
   H=all.flatMap(s=>s.rallies.filter(r=>r.status==='tagged').flatMap(r=>r.tags.map(t=>{const name=s.players.find(p=>p.id===t.player)?.name??'';return{s,r,pid:t.player,name,who:nameKey(name),act:t.action??'no action'}})));
-  const was=$('hWho').value,who=new Map(H.map(h=>[h.who,h.name]));
+  const was=whose??$('hWho').value,who=new Map(H.map(h=>[h.who,h.name]));
   $('hWho').replaceChildren(...[...who].map(([k,n])=>el('option',{value:k,textContent:n})));
   if(who.has(was))$('hWho').value=was;
   $('hEmpty').hidden=H.length>0;for(const i of ['hMain','hWhoL','hLenL','hVidL'])$(i).hidden=!H.length;
   hActs.clear();$('hOut').hidden=!exporting;$('hl').showModal();if(H.length)hVideos();
-};
+}
 // Only offer the videos this player has clips in.
 function hVideos(){
   const was=$('hVid').value,names=[...new Set(H.filter(h=>h.who===$('hWho').value).map(h=>h.s.name))];
@@ -575,7 +658,7 @@ $('hExport').onclick=async()=>{
   exporting=false;$('hExport').disabled=false};
 $('hOpen').onclick=()=>get('/api/open',{session:outName,single:true}).catch(e=>$('hOutMsg').textContent=e.message);
 $('hEdit').onclick=async()=>{const h=hShown[hi];$('hl').close();
-  try{if(h.s.name!==S.name){$('session').value=h.s.name;await open_(h.s.name)}const r=S.rallies.find(r=>r.id===h.r.id);if(r)pick(r,false)}catch(x){$('session').value=S.name;note(x.message,true)}};
+  if(await go(h.s.name)){const r=S.rallies.find(r=>r.id===h.r.id);if(r)pick(r,false)}};
 (function tick(){if($('hl').open&&hShown[hi]&&hv.readyState>=2&&!hv.seeking){
   const h=hShown[hi],a=hStart(h);if(!$('hSeek').matches(':active'))$('hSeek').value=hv.currentTime-a;
   $('hSeek').setAttribute('aria-valuetext',`${Math.max(0,hv.currentTime-a).toFixed(1)} seconds`);
@@ -585,7 +668,7 @@ $('hEdit').onclick=async()=>{const h=hShown[hi];$('hl').close();
 // Label players: screenshots with a name on them, for suggesting who is in a clip.
 const GOAL=15;let P=[],pi=0,smBusy=false;
 const smShown=()=>P[pi];
-$('openSm').onclick=async()=>{v.pause();
+$('openSm').onclick=$('sideSm').firstElementChild.onclick=async()=>{v.pause();
   try{[P,S.players]=await Promise.all([get('/api/samples'),get('/api/players')])}catch(x){return note(x.message,true)}
   pi=Math.max(0,P.findIndex(s=>!s.label));$('smMsg').textContent='';$('sm').showModal();smDraw()};
 function smDraw(){
@@ -611,7 +694,7 @@ $('smTodo').onclick=()=>{const i=P.findIndex((s,i)=>i>pi&&!s.label);smGo(i<0?P.f
 for(const b of $('smOther').children)b.onclick=()=>smSet(b.dataset.label);
 $('smAdd').onsubmit=async e=>{e.preventDefault();const n=$('smName').value.trim();if(!n)return;
   try{S.players=await get('/api/players',{op:'add',name:n});$('smName').value='';$('smName').blur();$('smMsg').textContent=`${n} added.`;smDraw()}catch(x){$('smMsg').textContent=x.message}};
-$('smClose').onclick=()=>$('sm').close();$('sm').onclose=()=>draw();
+$('smClose').onclick=()=>$('sm').close();$('sm').onclose=()=>atHome?loadHome():draw();
 $('sm').onkeydown=e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input'))return;
   const k=e.key.toLowerCase(),p=S.players[PK.indexOf(k)],f=k==='x'?()=>smSet('other'):k==='z'?()=>smSet('unsure'):k==='arrowleft'||k==='backspace'?()=>smGo(pi-1):k==='arrowright'?()=>smGo(pi+1):p?()=>smSet(p.id):null;
@@ -649,13 +732,99 @@ $('expForm').onsubmit=async e=>{e.preventDefault();const ids=picked();if(exporti
 
 async function open_(name){
   await flush();const [st,g]=await Promise.all([get('/api/state/'+encodeURIComponent(name)),get('/api/suggestions/'+encodeURIComponent(name))]);S=st;sug=g;blocked=false;gone=[];cur=null;last=null;stopAt=null;note('');
-  v.src='/video/'+encodeURIComponent(name);document.querySelector('main').hidden=false;localStorage.session=name;
+  L=null;v.src='/video/'+encodeURIComponent(name);document.querySelector('main').hidden=false;localStorage.session=name;
   const r=S.rallies.find(r=>r.status==='todo')??S.rallies[0];if(r)pick(r,false);else draw();
 }
-$('session').onchange=e=>{const n=e.target.value;e.target.blur();open_(n).catch(x=>note(x.message,true))};
-(async()=>{const all=await get('/api/sessions');$('empty').hidden=all.length>0;$('openExport').disabled=$('openHl').disabled=!all.length;
-  $('session').replaceChildren(...all.map(n=>el('option',{value:n,textContent:n})));$('session').hidden=!all.length;
-  if(all.length){const n=all.includes(localStorage.session)?localStorage.session:all[0];$('session').value=n;await open_(n)}})().catch(x=>note(x.message,true));
+$('session').onchange=e=>{const n=e.target.value;e.target.blur();go(n)};
+
+// Home screen. The address says what is open: # is home, #Game 1 is that video, so Back and reload work.
+const NONE={name:'',players:[],rallies:[],duration:1};
+let L=null,shown={},homeTimer=0;
+const opened=()=>{try{return JSON.parse(localStorage.opened??'{}')}catch{return {}}};
+const enc=encodeURIComponent,here=()=>{try{return decodeURIComponent(location.hash.slice(1))}catch{return ''}};
+async function go(name){if(name===S?.name&&!atHome)return true;const was=location.href;history.pushState(null,'',name?'#'+enc(name):'#');return route(was)}
+async function route(was){
+  const name=here();
+  if(blocked){location.reload();return false}   // this tab is out of date, so start fresh
+  try{await flush()}catch{history.replaceState(null,'','#'+enc(S.name));$('session').value=S.name;return false}
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  if(!name){await showHome();return true}
+  try{
+    if(!L?.videos.some(x=>x.name===name))L=await get('/api/home');
+    if(!L.videos.some(x=>x.name===name))throw new Error(`“${name}” is not in your videos`);
+    fillNames();$('session').value=name;
+    atHome=false;clearTimeout(homeTimer);$('home').hidden=true;document.querySelector('header').hidden=false;
+    await open_(name);document.title=name+' - Highlight tagger';localStorage.opened=JSON.stringify({...opened(),[name]:Date.now()});return true
+  }catch(x){history.replaceState(null,'','#');await showHome();note(x.message,true);return false}
+}
+async function showHome(){
+  v.pause();stopAt=null;const from=atHome?'':S?.name;atHome=true;S=NONE;cur=null;sug={};gone=[];
+  document.querySelector('main').hidden=document.querySelector('header').hidden=true;$('home').hidden=false;document.title='Highlight tagger';note('');
+  await loadHome();
+  if(from)[...document.querySelectorAll('#grid .open')].find(a=>a.textContent===from)?.focus({preventScroll:true});
+}
+async function loadHome(){
+  clearTimeout(homeTimer);
+  try{
+    const was=L;L=await get('/api/home');if(!atHome)return;
+    if($('homeMsg').dataset.off){delete $('homeMsg').dataset.off;note('Reconnected')}
+    for(const a of L.adds)if(a.state==='ready'&&was?.adds.some(b=>b.id===a.id&&b.state!=='ready'))note(`${a.name} is ready to tag.`);
+    drawHome();if(L.adds.some(a=>['waiting','working','stopped'].includes(a.state)))homeTimer=setTimeout(loadHome,1000);
+  }catch{if(!atHome)return;note('Disconnected. Open the Highlight tagger again to continue.',true);$('homeMsg').dataset.off=1;homeTimer=setTimeout(loadHome,2000)}
+}
+const fillNames=()=>$('session').replaceChildren(...L.videos.map(x=>el('option',{value:x.name,textContent:x.name})));
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`,byName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true});
+const left=x=>x.strip.length-x.done,progressOf=x=>!x.strip.length?'No highlights found':left(x)?`${x.done} of ${x.strip.length} highlights done`:`All ${x.strip.length} highlights done`;
+const long=t=>t>=3600?`${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`:fmt(t);
+// The same timeline as in the editor, in small.
+function line(x){
+  const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 1000 8');g.setAttribute('preserveAspectRatio','none');g.setAttribute('class','line');g.setAttribute('aria-hidden','true');
+  for(const [a,b,c] of x.strip){const q=document.createElementNS(g.namespaceURI,'rect');q.setAttribute('x',a/x.duration*1000);q.setAttribute('width',Math.max((b-a)/x.duration*1000,3));q.setAttribute('height',8);q.setAttribute('class',c);g.append(q)}
+  return g}
+const pic=x=>el('img',{src:'/thumb/'+enc(x.name),alt:'',loading:'lazy',onerror(){this.removeAttribute('src')}});
+const link=x=>el('a',{className:'open',href:'#'+enc(x.name),textContent:x.name});
+// Rebuild a part only when it changed, so nothing moves under the mouse or loses its place.
+const fresh=(k,x)=>{const t=JSON.stringify(x);if(shown[k]===t)return false;shown[k]=t;return true};
+function drawHome(){
+  const at=opened(),when=x=>at[x.name]??(x.name===localStorage.session?1:0),V=L.videos,by=$('sort').value;
+  const isNew=x=>!at[x.name]&&L.adds.some(a=>a.name===x.name&&a.state==='ready'),rank=x=>isNew(x)?Infinity:when(x);
+  const list=[...V].sort(by==='name'?byName:by==='left'?(a,b)=>left(b)-left(a)||byName(a,b):(a,b)=>rank(b)-rank(a)||byName(a,b)),x=[...V].sort((a,b)=>when(b)-when(a))[0],on=x&&when(x);
+  if(fresh('grid',[list,on&&x.name,list.map(isNew)])){
+    $('grid').replaceChildren(...list.map(x=>el('li',{},el('article',{className:'card'},pic(x),el('h3',{},link(x)),
+      el('div',{},el('p',{},...(isNew(x)?[el('b',{className:'new',textContent:'New'})]:[]),progressOf(x)),line(x)),
+      el('span',{className:'time',textContent:long(x.duration)}),
+      ...(x.missing||x.exported?[el('footer',{},x.missing?'Original video not found':'',...(x.exported?[Object.assign(el('button',{textContent:'Exported clips',title:'Open the folder',onclick:()=>get('/api/open',{session:x.name}).catch(e=>note(e.message,true))}),{ariaLabel:`Open the exported clips from ${x.name}`})]:[]))]:[])))));
+    $('goOn').hidden=!on;
+    if(on)$('goOn').replaceChildren(pic(x),el('div',{},el('p',{textContent:left(x)?'Continue tagging':'Last opened'}),el('h3',{},link(x)),line(x),el('p',{textContent:progressOf(x)})));
+    $('lib').hidden=!V.length;$('sideHl').disabled=$('openHl').disabled=$('openExport').disabled=!V.length;$('tiles').classList.toggle('first',!on);
+    $('addHint').textContent=V.length?'Finds the highlights for you':'Choose a game video. Its highlights are found for you, which takes about as long as the video itself. Nothing is uploaded.';
+  }
+  fillNames();S=NONE;S.players=L.players;$('sideSm').hidden=!L.labels;
+  if(fresh('team',L.players)){$('team').hidden=!L.players.length;
+    $('teamList').replaceChildren(...L.players.map(p=>el('li',{},el('button',{disabled:!p.clips,title:p.clips?`See ${p.name}'s highlights`:'',onclick:()=>reels(nameKey(p.name))},el('b',{textContent:p.name}),el('small',{textContent:plural(p.clips,'clip')})))))}
+  const A=L.adds.filter(a=>a.state!=='ready');$('adds').hidden=!A.length;$('addsTip').hidden=!A.some(a=>a.state!=='failed');
+  for(const li of [...$('addList').children])if(!A.some(a=>a.id===li.dataset.id))li.remove();
+  for(const a of A){
+    let li=[...$('addList').children].find(l=>l.dataset.id===a.id);
+    if(!li){const b=el('button',{onclick:()=>{b.disabled=true;get('/api/adds',{stop:a.id}).then(loadHome).catch(e=>note(e.message,true))}});
+      li=el('li',{},el('b',{textContent:a.name}),b,el('p'),el('progress',{max:1}));li.dataset.id=a.id;li.querySelector('progress').setAttribute('aria-label',`Preparing ${a.name}`);$('addList').append(li)}
+    const bad=a.state==='failed',b=li.querySelector('button'),word=bad?'Dismiss':'Cancel';li.className=a.state;
+    if(b.textContent!==word){b.textContent=word;b.setAttribute('aria-label',`${word} ${a.name}`);b.disabled=false}
+    const text=a.state==='working'&&a.part?`${a.text} (${Math.round(a.part*100)}%)`:a.text;if(li.querySelector('p').textContent!==text)li.querySelector('p').textContent=text;
+    li.querySelector('progress').hidden=a.state!=='working';li.querySelector('progress').value=a.part}
+}
+$('sort').value=['name','left'].includes(localStorage.sort)?localStorage.sort:'recent';
+$('sort').onchange=e=>{localStorage.sort=e.target.value;drawHome()};
+$('sideVideos').onclick=()=>{$('work').scrollTo({top:0});loadHome()};
+$('goHome').onclick=e=>{e.preventDefault();go('')};
+$('addVideo').onclick=async()=>{$('addVideo').disabled=true;note('Choose your videos in the window that opened.');
+  try{await get('/api/adds',{});note('');await loadHome()}catch(x){note(x.message,true)}$('addVideo').disabled=false};
+// A dropped file has no location the tagger could use, and the browser would otherwise leave this page to play it.
+addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='none'}});
+addEventListener('drop',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});
+addEventListener('dragenter',e=>{if(atHome&&e.dataTransfer?.types.includes('Files'))note('Videos can’t be dropped on this page. Use Add video instead.')});
+addEventListener('popstate',()=>route());
+route();
 </script>
 </body>
 </html>

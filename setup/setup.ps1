@@ -110,8 +110,8 @@ try {
     & (Join-Path $To 'setup\shortcut.ps1') -Videos -Desktop $Desktop
 
     Write-Host "`nReady." -ForegroundColor Green
-    Write-Host '  1. Drop game videos on "Add volleyball videos" on your desktop.'
-    Write-Host '  2. Open "Highlight tagger" to tag players and export clips.'
+    Write-Host '  1. Open "Highlight tagger" on your desktop and choose Add video.'
+    Write-Host '  2. When it is ready, open it from the home screen to tag players and export clips.'
     Write-Host "To remove it later, delete the two desktop icons and this folder: $To"
 } catch {
     Write-Host "`nSetup stopped: $($_.Exception.Message)" -ForegroundColor Red

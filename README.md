@@ -2,8 +2,8 @@
 
 Turns full game videos into short clips for each player. It runs on your own Windows PC; nothing is uploaded.
 
-1. **Drop videos** on `1 - Drop videos here.bat`. It makes a light copy, follows the ball, finds the rallies and cuts each one down to its highlight: about the last 6 seconds before the point ends.
-2. **Open** `2 - Tag players.bat`. Tag who made each play with one key, then export clips and a reel for each player. Press `F` to see the full rally around a highlight, or export full rallies instead.
+1. **Open** the Highlight tagger (`2 - Tag players.bat`, or its desktop icon) and choose **Add video** on the home screen, or drop videos on `1 - Drop videos here.bat`. It makes a light copy, follows the ball, finds the rallies and cuts each one down to its highlight: about the last 6 seconds before the point ends.
+2. **Open a video** from the home screen, which shows every video with its progress. Tag who made each play with one key, then export clips and a reel for each player. Press `F` to see the full rally around a highlight, or export full rallies instead.
 
 Each clip also shows its times in the original video, so you can cut the original on a phone.
 

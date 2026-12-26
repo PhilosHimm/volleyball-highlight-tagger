@@ -76,12 +76,12 @@ def detect(proxy, csv):
     while not isinstance(x := q.get(), int):
         for vis, px, py, _ in det.decode_predictions(model(x)[out][0], p, 0.5):
             rows.append((len(rows), vis, int(px * 1920 / w) if vis else -1, int(py * 1080 / h) if vis else -1, 10 if vis else 0))
-        if len(rows) % 1800 == 0:
-            print(f"\r  {len(rows)} frames, {len(rows)/(time.time()-t0):.0f} per second", end="", flush=True)
+        if len(rows) % 450 == 0:
+            print(f"  {len(rows)} frames, {len(rows)/(time.time()-t0):.0f} per second", end="\r", flush=True)   # the home screen reads this
     if failure:
         raise failure[0]
     rows += [(len(rows) + i, 0, -1, -1, 0) for i in range(x)]
-    print(f"\r  {len(rows)} frames, {len(rows)/(time.time()-t0):.0f} per second")
+    print(f"  {len(rows)} frames, {len(rows)/(time.time()-t0):.0f} per second")
     pd.DataFrame(rows, columns=["Frame", "Visibility", "X", "Y", "Radius"]).to_csv(csv, index=False)
     return len(rows)
 

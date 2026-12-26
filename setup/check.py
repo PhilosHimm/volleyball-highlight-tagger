@@ -7,7 +7,7 @@ sys.path[:0] = [str(ROOT / "tagger"), str(ROOT / "tools/highlight")]
 part = "Python parts"
 try:
     import prepare, samples, server, highlights  # noqa: F401
-    import cv2
+    import cv2, tkinter  # noqa: F401  (tkinter: the window for choosing videos)
     from openvino import Core
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         part = "video tools"

@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from media import convert
+from media import convert, probe_duration
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -15,6 +15,8 @@ PLAYERS = ROOT / "players.json"   # one list for every video
 PORT = int(os.environ.get("TAGGER_PORT", 8765))
 SINGLE = "_Single clips"
 LOCK = threading.Lock()
+ADDS, ADDING = [], threading.Lock()     # videos being prepared from the home screen, one at a time
+CHOOSING, THUMBS = threading.Lock(), threading.Semaphore(3)
 JOB = {"running": False, "done": 0, "total": 0, "message": "", "error": "", "results": []}
 
 
@@ -71,6 +73,142 @@ def label(data):
 
 def names():
     return sorted(f.parent.name for f in SESSIONS.glob("*/state.json"))
+
+
+def home():
+    """Everything the home screen shows."""
+    videos, clips = [], {}
+    for name in names():
+        st = read(name); rallies = st["rallies"]; out = HIGHLIGHTS / name
+        for r in rallies:
+            for t in r["tags"]:
+                clips[t["player"]] = clips.get(t["player"], 0) + 1
+        videos.append({"name": name, "duration": st["duration"], "done": sum(r["status"] != "todo" for r in rallies),
+                       "edited": (SESSIONS / name / "state.json").stat().st_mtime, "missing": not Path(st["source"]).is_file(),
+                       "exported": out.is_dir() and any(out.iterdir()),
+                       "strip": [[r["start"], r["end"], "maybe" if r["status"] == "todo" and r["kind"] == "maybe" else r["status"]] for r in rallies]})
+    with ADDING:
+        adds = [{k: a[k] for k in ("id", "name", "state", "text", "part")} for a in ADDS]
+    return {"videos": videos, "adds": adds, "players": [{**p, "clips": clips.get(p["id"], 0)} for p in roster()],
+            "labels": (SAMPLES / "samples.json").exists()}
+
+
+def thumb(name):
+    """A picture from the end of a rally near the middle of the video. Made once, then kept."""
+    folder = folder_of(name); f, video = folder / "thumb.jpg", folder / "proxy.mp4"
+    with THUMBS:
+        if not f.exists() or f.stat().st_mtime < video.stat().st_mtime:
+            st = read(name)
+            good = [r for r in st["rallies"] if r["status"] != "notrally" and r["kind"] == "auto"] or st["rallies"]
+            at = max(good[len(good) // 2]["end"] - 2.5, 0) if good else st["duration"] / 2
+            tmp = folder / f"thumb.{threading.get_ident()}.jpg"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "4", str(tmp)],
+                           stdin=subprocess.DEVNULL, capture_output=True)
+            if not tmp.is_file():
+                raise KeyError("No picture")
+            os.replace(tmp, f)
+        return f.read_bytes()
+
+
+PICKER = """
+import ctypes, json, sys, tkinter
+from tkinter import filedialog
+ctypes.windll.shcore.SetProcessDpiAwareness(1)
+w = tkinter.Tk(); w.withdraw(); w.attributes('-topmost', True)
+kinds = [('Videos', '*.mov *.mp4 *.m4v *.mkv *.avi *.mts *.webm'), ('All files', '*.*')]
+print(json.dumps(filedialog.askopenfilenames(parent=w, title='Add videos to the Highlight tagger', initialdir=sys.argv[1] or None, filetypes=kinds)))
+"""
+
+
+def choose():
+    """Ask with a normal Windows file window. A browser never tells a page where a file is, and copying whole games would be slow."""
+    if not CHOOSING.acquire(blocking=False):
+        raise ValueError("The window for choosing videos is already open. Look behind this one.")
+    try:
+        last = max((SESSIONS / n / "state.json" for n in names()), key=lambda f: f.stat().st_mtime, default=None)
+        folder = Path(read(last.parent.name)["source"]).parent if last else Path.home() / "Videos"
+        r = subprocess.run([sys.executable, "-c", PICKER, str(folder) if folder.is_dir() else ""], capture_output=True, text=True)
+        if r.returncode:
+            raise ValueError("The window for choosing videos could not open. Drop videos on “Add volleyball videos” instead.")
+        return json.loads(r.stdout)
+    finally:
+        CHOOSING.release()
+
+
+def add_videos(paths):
+    with ADDING:
+        for path in map(Path, paths):
+            name = re.sub(r"[^\w -]+", "_", path.stem).strip() or "video"   # the same name prepare.py gives it
+            busy = any(a["name"].lower() == name.lower() and a["state"] in ("waiting", "working") for a in ADDS)
+            ADDS[:] = [a for a in ADDS if a["name"].lower() != name.lower() or a["state"] in ("waiting", "working")]
+            if busy:
+                continue
+            a = {"id": f"a{time.time_ns()}", "name": name, "path": str(path), "state": "waiting", "text": "Waiting", "part": 0, "proc": None}
+            if (SESSIONS / name / "state.json").exists():
+                a.update(state="failed", text="There is already a video with this name. If this is a different one, rename the file and add it again.")
+            ADDS.append(a)
+        if any(a["state"] == "waiting" for a in ADDS) and not any(a["state"] == "working" for a in ADDS):
+            next_video()
+
+
+def next_video():
+    """Start the next one. Call with ADDING held."""
+    a = next((a for a in ADDS if a["state"] == "waiting"), None)
+    if a:
+        a.update(state="working", text="Starting")
+        threading.Thread(target=prepare_one, args=(a,), daemon=True).start()
+
+
+STEPS = {"1": ("Making a light copy", 0, .3), "2": ("Finding the ball", .3, .85), "3": ("Finding rallies", .85, .88), "4": ("Cutting highlights", .88, 1)}
+
+
+def prepare_one(a):
+    """Run prepare.py and follow what it prints."""
+    folder, tail, step = SESSIONS / a["name"], "", "1"
+    new = not folder.exists()
+    try:
+        length = probe_duration(a["path"])
+        with ADDING:
+            if a["state"] != "working":
+                return
+            a["proc"] = p = subprocess.Popen([sys.executable, "-u", str(HERE / "prepare.py"), a["path"]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                             stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        for line in p.stdout:      # text mode also ends a line at the \r used for progress
+            if line.strip():
+                tail = line.strip()
+            if m := re.match(r"([1-4])/4 ", line):
+                step = m[1]
+            label, lo, hi = STEPS[step]; done = 0
+            if step == "1" and (m := re.search(r"time=(\d+):(\d+):([\d.]+)", line)):
+                done = (int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])) / length
+            elif step == "2" and (m := re.match(r"\s*(\d+) frames", line)):
+                done = int(m[1]) / (length * 60)
+            a["part"] = max(a["part"], lo + (hi - lo) * min(done, 1)); a["text"] = f"Step {step} of 4: {label}"
+        ok = p.wait() == 0 and (folder / "state.json").is_file()
+        if a["state"] == "working":
+            a.update(state="ready" if ok else "failed", part=1, text="Ready" if ok else f"This video could not be prepared. {tail[-300:]}")
+    except Exception as e:
+        if a["state"] == "working":
+            a.update(state="failed", text="This file could not be read as a video." if isinstance(e, (subprocess.CalledProcessError, ValueError)) else f"This video could not be prepared. {e}")
+    finally:
+        if a["state"] != "ready" and new and folder.is_dir() and not (folder / "state.json").exists():
+            shutil.rmtree(folder, ignore_errors=True)     # only what this attempt left behind
+        with ADDING:
+            if a["state"] == "stopped":
+                ADDS.remove(a)
+            next_video()
+
+
+def stop_adding(aid):
+    """Cancel one that is waiting or being prepared, or clear one that is finished."""
+    with ADDING:
+        a = next((a for a in ADDS if a["id"] == aid), None)
+        if a and a["state"] == "working":
+            a.update(state="stopped", text="Stopping")
+            if a["proc"]:
+                subprocess.run(["taskkill", "/PID", str(a["proc"].pid), "/T", "/F"], capture_output=True)
+        elif a and a["state"] != "stopped":
+            ADDS.remove(a)
 
 
 def write_json(path, data):
@@ -350,6 +488,12 @@ class Handler(BaseHTTPRequestHandler):
     def get(self, p):
         if p == [""]:
             self.reply(200, (HERE / "page.html").read_bytes(), "text/html; charset=utf-8")
+        elif p == ["icon.ico"]:
+            self.reply(200, (HERE / "icon.ico").read_bytes(), "image/x-icon")
+        elif p == ["api", "home"]:
+            self.reply(200, home())
+        elif p[0] == "thumb" and len(p) == 2:
+            self.reply(200, thumb(p[1]), "image/jpeg")
         elif p == ["api", "sessions"]:
             self.reply(200, names())
         elif p[:2] == ["api", "state"] and len(p) == 3:
@@ -424,6 +568,12 @@ class Handler(BaseHTTPRequestHandler):
             job = (export_one, clip) if clip is not None else (export, chosen)
             threading.Thread(target=job[0], args=(data["session"], data.get("mode"), job[1]), daemon=False).start()
             self.reply(202, JOB)
+        elif p == ["api", "adds"]:
+            if "stop" in data:
+                stop_adding(data["stop"])
+            else:
+                add_videos(choose())
+            self.reply(200, home())
         elif p == ["api", "open"]:
             folder_of(data["session"]); d = HIGHLIGHTS / data["session"] / (SINGLE if data.get("single") else "")
             if not d.is_dir():
