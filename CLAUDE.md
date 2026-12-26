@@ -26,7 +26,7 @@ Without Windows, the videos or the models:
 
 ## Architecture
 
-`prepare.py` (video to session, running `tools/highlight/highlights.py make` as its last step) → `server.py` + `page.html` (tag and export) → optionally `tools/suggest2/` (suggest tags). They share only files in the project root, all untracked:
+`prepare.py` (video to session, running `tools/highlight/highlights.py make` as its last step) → `server.py` + `page.html` (tag and export) → optionally `tools/suggest2/` (suggest tags). `prepare.py` works on `state.new.json` and renames it to `state.json` last, so the page never lists a video that is still being cut. They share only files in the project root, all untracked:
 
 | Path | Contents |
 | --- | --- |
@@ -49,6 +49,7 @@ A rally is `{id, start, end, full, kind: auto|maybe|manual, status, tags: [{play
 - **Highlight or full rally:** get clip times from `span` (server) or `whole` / `hSpan` (page), not from `full` directly. They handle a missing `full` and a highlight dragged past its edges. The export `mode` is `highlight` or `full`.
 - **Exports:** cut from the original video at 1080p, not the proxy. Only delete files listed in `exported.json`, and leave players who weren't chosen alone. One export runs at a time, tracked in `JOB`.
 - **Local only:** keep the bind to 127.0.0.1, the `Host` check and the JSON-only POST check; together they stop other websites from using the server.
+- **No usage reports:** importing `openvino` sends a ping to Google Analytics. Any file that imports it, or a tracker module that does, must first set `sys.modules['openvino_telemetry'] = None`.
 - **`media.convert`** tries GPU, then GPU filter with x264, then software. Keep the software path working.
 - **Duplicated logic:** time rounding and full-rally times exist in both `server.py` (`original_span`, `span`) and `page.html` (`orig`, `whole`). `full` is also read by `highlights.py` (`full`) and `tools/suggest2/ball.py` (`state`). Change them together.
 - **Home screen:** `#` in the address is home and `#<name>` is an open video (`route`, `go`). At home `S` is the empty `NONE`, never null, and `atHome` switches the editor's keys off. `GET /api/home` returns everything it shows; keep it cheap, it is polled every second while a video is being prepared.
@@ -60,6 +61,8 @@ A rally is `{id, start, end, full, kind: auto|maybe|manual, status, tags: [{play
 `python setup/build.py` makes `Highlight tagger setup.zip` (untracked) for another Windows PC. It packs **committed** files only, plus the parts of the ball tracker listed in `PARTS`; if the code starts using another tracker file, add it there. On the other PC, `Setup.bat` runs `setup.ps1`, which downloads pinned, checksummed `uv` and `ffmpeg` into `bin/`, installs Python and the locked packages, runs `check.py` and adds the desktop icons (`shortcut.ps1`). Running it over an existing install must keep `sessions/`, `highlights/` and `players.json`. The two `.bat` files put `bin/` first on `PATH`; on the original PC it doesn't exist and the installed `ffmpeg` is used.
 
 ### tools/suggest2
+
+Experimental, and tied to the author's PC, game names and labels.
 
 Guesses the last thing "our" side did (kill, block or ace) and who did it. Scripts import each other by bare name and use relative paths, so **run them from `tools/suggest2/`**. `ball.py` finds the project root from its own location, but several scripts still hardcode `D:/volleyball` (`grep -rl "D:/" tools`).
 
@@ -80,7 +83,7 @@ Finds where each point ends and cuts the highlight. If this step fails, `prepare
 
 ```powershell
 & $py tools\highlight\highlights.py find "GAME" ...   # writes highlights.json only
-& $py tools\highlight\highlights.py make "GAME"       # also cuts state.json; refuses if anything is tagged or marked
+& $py tools\highlight\highlights.py make "GAME" [FILE]   # also cuts state.json, or FILE next to it; refuses if anything is tagged or marked
 & $py tools\highlight\highlights.py learn DIR         # relearns weights.json from marked.py
 ```
 
@@ -90,4 +93,4 @@ Finds where each point ends and cuts the highlight. If this step fails, `prepare
 - `ending.KEYS` must match the keys in `weights.json`. After changing a feature, run `learn` again.
 - `learn` needs a folder with, per game N, `f<N>.json` (from `touch.py`), `w<N>.json` (`whistle.py`), `v<N>_*.json` and `vm<N>.json` (`see.py`, the last with `--marked`), and `s<N>.json`, a copy of `state.json` from when the clips were marked. Times in `marked.py` are relative to the **full** rally's end.
 - `learn` trains on `FRESH` too, so those clips are no longer an unseen test. The accuracy in README.md came from before that; to measure a change, mark new clips.
-- `vv_convert.py` turns VolleyVision's YOLOv8 weights into OpenVINO without unpickling untrusted code. VolleyVision is AGPL-3.0, so don't copy its code or weights into this repository. The tracked `weights.json` is this project's own.
+- `vv_convert.py` turns VolleyVision's YOLOv8 weights into OpenVINO without unpickling untrusted code. VolleyVision is AGPL-3.0, so don't copy its code or weights into this repository, which is MIT. The tracked `weights.json` is this project's own.

@@ -1,4 +1,5 @@
 """VolleyVision actions on a picture: [(action, score, x1,y1,x2,y2)], in the picture's own pixels."""
+import sys;sys.modules['openvino_telemetry']=None   # OpenVINO works without it, and nothing is reported to Intel or Google
 import numpy as np,cv2,openvino as ov
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
