@@ -34,7 +34,10 @@ function Install-Tool($tool, $bin) {
         foreach ($name in $tool.files) {
             $e = $z.Entries | Where-Object { $_.Name -eq $name } | Select-Object -First 1
             if (-not $e) { throw "$name was not in the download." }
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $bin $name), $true)
+            # unpacked under another name first, so an interrupted run is never mistaken for a finished one
+            $part = Join-Path $bin "$name.part"
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $part, $true)
+            Move-Item -LiteralPath $part -Destination (Join-Path $bin $name) -Force
         }
     } finally { $z.Dispose() }
     Remove-Item -LiteralPath $zip
@@ -95,7 +98,7 @@ try {
     $tracker = Join-Path $To 'fast-volleyball-tracking-inference'
     # uv.lock pins every package and its checksum
     $ErrorActionPreference = 'Continue'
-    & (Join-Path $bin 'uv.exe') sync --frozen --no-config --project $tracker
+    & (Join-Path $bin 'uv.exe') sync --frozen --no-config --python 3.14 --project $tracker
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($code) { throw 'Some parts could not be installed. Check your internet connection, then run Setup again.' }

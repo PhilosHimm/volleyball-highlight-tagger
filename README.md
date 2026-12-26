@@ -12,6 +12,7 @@ Each clip also shows its times in the original video, so you can cut the origina
 | Folder | What it does |
 | --- | --- |
 | `tagger/` | The page (`page.html`), its local server (`server.py`) and the video preparation (`prepare.py`) |
+| `setup/` | The setup package for other PCs and the desktop icon |
 | `tools/suggest2/` | Suggests the player and action for each clip (`train.py`, `kb_train.py`, `suggest_all.py`, `publish.py`), plus earlier experiments |
 | `tools/highlight/` | Finds where the point ends and cuts the highlight (`highlights.py`). The ball's path does most of the work; the referee's whistle and VolleyVision's action model help choose between close calls |
 
@@ -19,7 +20,17 @@ Videos, clips, tags, player names, labelled screenshots and trained models are n
 
 ## Set up on a new PC
 
-You need Windows, `git`, `ffmpeg` and `uv`. From this folder:
+Send the other PC `Highlight tagger setup.zip`, extract it there and run `Setup.bat`. It needs 64-bit Windows, about 2 GB of space and an internet connection. It puts everything in one folder, tests it, and adds two desktop icons: "Highlight tagger" and "Add volleyball videos". Run a newer package's `Setup.bat` on the same folder to update; games, tags and clips are kept.
+
+Make the zip from the committed code with:
+
+```powershell
+python setup/build.py
+```
+
+`setup/setup.ps1` downloads fixed versions of `uv` and `ffmpeg` and checks them against their checksums. The zip already holds the parts of the ball tracker that are used. `setup/shortcut.ps1` adds just the desktop icon on a PC that is already set up.
+
+To work on the code instead, you need `git`, `ffmpeg` and `uv`. From this folder:
 
 ```powershell
 git clone https://github.com/asigatchov/fast-volleyball-tracking-inference
