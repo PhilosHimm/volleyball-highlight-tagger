@@ -1,6 +1,7 @@
 """Turn VolleyVision's action model (YOLOv8m, AGPL-3.0, github.com/shukkkur/VolleyVision) into OpenVINO.
 Only the numbers are read from the .pt file; nothing stored in it is run. Usage: vv_convert.py model.pt out.xml"""
-import sys,zipfile,pickle,numpy as np,openvino as ov
+import sys;sys.modules['openvino_telemetry']=None   # OpenVINO works without it, and nothing is reported to Intel or Google
+import zipfile,pickle,numpy as np,openvino as ov
 import openvino.opset13 as op
 z=zipfile.ZipFile(sys.argv[1]);root=z.namelist()[0].split('/')[0]
 T={'FloatStorage':'f4','HalfStorage':'f2','LongStorage':'i8','IntStorage':'i4','BoolStorage':'?','DoubleStorage':'f8'}

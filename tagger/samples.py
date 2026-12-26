@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = Path(os.environ.get("TAGGER_REPO", ROOT / "fast-volleyball-tracking-inference"))
 SESSIONS, SAMPLES = ROOT / "sessions", ROOT / "samples"
 sys.path.insert(0, str(REPO / "src"))
+sys.modules["openvino_telemetry"] = None  # OpenVINO works without it, and nothing is reported to Intel or Google
 from inference_player_ball_openvino import RavelVBOpenVINO, decode_batch  # noqa: E402
 
 MIN_HEIGHT = 0.14     # of the picture: smaller people are too hard to recognise

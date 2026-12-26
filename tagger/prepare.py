@@ -15,6 +15,7 @@ SESSIONS = ROOT / "sessions"
 HIGHLIGHTER = ROOT / "tools/highlight/highlights.py"
 MODEL = REPO / "ov/VballNetGridV3_seq9_grayscale_20260908_225156.xml"
 sys.path.insert(0, str(REPO / "src"))
+sys.modules["openvino_telemetry"] = None  # OpenVINO works without it, and nothing is reported to Intel or Google
 import inference_openvino_seq_gray_v2 as det  # noqa: E402
 from media import convert, probe_duration  # noqa: E402
 
@@ -131,7 +132,7 @@ def prepare(video, redo):
         raise SystemExit(f"Not found: {video}")
     name = re.sub(r"[^\w -]+", "_", video.stem).strip() or "video"
     folder = SESSIONS / name
-    state = folder / "state.json"
+    state, new = folder / "state.json", folder / "state.new.json"   # the page only lists videos that have a state.json
     if state.exists() and not redo:
         print(f"{name}: already prepared, your tags are kept. Use --redo to find highlights again."); return
     folder.mkdir(parents=True, exist_ok=True)
@@ -158,18 +159,20 @@ def prepare(video, redo):
     if r.returncode:
         raise RuntimeError(r.stderr[-800:])
     rallies = build_rallies(work / "session/tracks", times, duration)
-    players = []
-    if state.exists():
-        old = json.loads(state.read_text(encoding="utf-8")); players = old["players"]
-        shutil.copy(state, folder / f"state.backup-{time.strftime('%Y%m%d-%H%M%S')}.json")
-    data = {"rev": 1, "name": name, "source": str(video), "duration": duration, "players": players, "rallies": rallies}
-    state.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    data = {"rev": 1, "name": name, "source": str(video), "duration": duration, "players": [], "rallies": rallies}
+    new.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     sure = sum(x["kind"] == "auto" for x in rallies)
     print(f"  {sure} rallies and {len(rallies)-sure} maybes\n4/4 Cutting each rally down to its highlight", flush=True)
     with turn("highlight", SEARCHES):
-        r = subprocess.run([sys.executable, str(HIGHLIGHTER), "make", name])
+        r = subprocess.run([sys.executable, str(HIGHLIGHTER), "make", name, new.name])
     if r.returncode:
         print("  That step failed, so each clip shows the full rally instead. You can still tag and export.")
+    if state.exists():   # --redo: read it only now, so tags made while this was running are in the backup too
+        old = json.loads(state.read_text(encoding="utf-8")); data = json.loads(new.read_text(encoding="utf-8"))
+        shutil.copy(state, folder / f"state.backup-{time.strftime('%Y%m%d-%H%M%S')}.json")
+        data.update(players=old["players"], rev=old["rev"] + 1)   # a page still open on the old version cannot save over this
+        new.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    new.replace(state)
     print(f"  Total {time.time()-t0:.0f}s (copy {t1-t0:.0f}, ball {t2-t1:.0f})")
 
 

@@ -2,7 +2,7 @@
 
     highlights.py learn DIR          learn how to pick an ending from the marked clips (DIR holds f/w/v<N>.json and the clips as they were marked, s<N>.json)
     highlights.py find "GAME" ...    look at the ball, whistles and VolleyVision, and save sections to highlights.json
-    highlights.py make "GAME"        the same, then set them on a newly prepared video that has no tags yet
+    highlights.py make "GAME" [FILE]   the same, then set them on a newly prepared video that has no tags yet (FILE: state.json unless named)
 """
 import sys,json,time,cv2,numpy as np
 from pathlib import Path
@@ -42,9 +42,9 @@ def learn(D):
             if y.any():z=X@w;p=np.exp(z-z.max());l-=np.log(p[y].sum()/p.sum()+1e-9)
         return l
     w=dict(zip(KEYS,minimize(loss,np.zeros(len(KEYS))).x.round(3).tolist()));WEIGHTS.write_text(json.dumps(w));print(len(T),'marked clips',w)
-def find(name,say=print,flights=None,whist=None,seen=None):
+def find(name,say=print,flights=None,whist=None,seen=None,file='state.json'):
     """Saves {clip: [start, end, point over, how sure]} next to the video's tags. Nothing in the tags changes."""
-    d=B/name;st=json.loads((d/'state.json').read_text(encoding='utf-8'));R=sorted((dict(r,start=full(r)[0],end=full(r)[1]) for r in st['rallies'] if r['status']!='notrally'),key=lambda r:r['start']);t0=time.time()
+    d=B/name;st=json.loads((d/file).read_text(encoding='utf-8'));R=sorted((dict(r,start=full(r)[0],end=full(r)[1]) for r in st['rallies'] if r['status']!='notrally'),key=lambda r:r['start']);t0=time.time()
     if flights is None:
         import touch;A=touch.track(name);TM=np.array(touch.frame_times(d/'proxy.mp4'))
         flights={r['id']:touch.clip(name,r,R[i+1]['start'] if i+1<len(R) else None,A,TM) for i,r in enumerate(R)}
@@ -84,7 +84,7 @@ if __name__=='__main__':
     sys.path[:0]=[str(HERE)]
     if sys.argv[1]=='learn':learn(Path(sys.argv[2]))
     elif sys.argv[1]=='make':
-        g=sys.argv[2];H=find(g);f=B/g/'state.json';st=json.loads(f.read_text(encoding='utf-8'))
+        g=sys.argv[2];n=sys.argv[3] if len(sys.argv)>3 else 'state.json';H=find(g,file=n);f=B/g/n;st=json.loads(f.read_text(encoding='utf-8'))
         if any(r['tags'] or r['status']!='todo' for r in st['rallies']):raise SystemExit('This video already has tags, so nothing was changed.')
         st['rallies'],J=cut(st['rallies'],H);f.write_text(json.dumps(st,indent=1,ensure_ascii=False),encoding='utf-8')
     else:
