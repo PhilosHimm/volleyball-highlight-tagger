@@ -40,6 +40,6 @@ with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr(f"{TOP}/Setup.bat", bat(own["setup/Setup.bat"]))
     z.writestr(f"{TOP}/Read me first.txt", bat(README.encode()))
     for name, data in {**own, **{f"{TRACKER}/{k}": v for k, v in tracker.items()}}.items():
-        if name not in ("setup/Setup.bat", ".gitignore"):
+        if name not in ("setup/Setup.bat", ".gitignore", "CLAUDE.md"):
             z.writestr(f"{TOP}/files/{name}", bat(data) if name.endswith(".bat") else data)
 print(f"{OUT}  {OUT.stat().st_size / 1e6:.0f} MB, {len(own) + len(tracker)} files")

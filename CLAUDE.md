@@ -52,6 +52,10 @@ A rally is `{id, start, end, full, kind: auto|maybe|manual, status, tags: [{play
 - **Duplicated logic:** time rounding and full-rally times exist in both `server.py` (`original_span`, `span`) and `page.html` (`orig`, `whole`). `full` is also read by `highlights.py` (`full`) and `tools/suggest2/ball.py` (`state`). Change them together.
 - `page.html` is one file of plain JavaScript with no dependencies. Player keys (`PK`), suggestion keys (`SK`), action keys (`ACTS`) and the shortcut map in the `keydown` handler must not collide.
 
+### setup
+
+`python setup/build.py` makes `Highlight tagger setup.zip` (untracked) for another Windows PC. It packs **committed** files only, plus the parts of the ball tracker listed in `PARTS`; if the code starts using another tracker file, add it there. On the other PC, `Setup.bat` runs `setup.ps1`, which downloads pinned, checksummed `uv` and `ffmpeg` into `bin/`, installs Python and the locked packages, runs `check.py` and adds the desktop icons (`shortcut.ps1`). Running it over an existing install must keep `sessions/`, `highlights/` and `players.json`. The two `.bat` files put `bin/` first on `PATH`; on the original PC it doesn't exist and the installed `ffmpeg` is used.
+
 ### tools/suggest2
 
 Guesses the last thing "our" side did (kill, block or ace) and who did it. Scripts import each other by bare name and use relative paths, so **run them from `tools/suggest2/`**. `ball.py` finds the project root from its own location, but several scripts still hardcode `D:/volleyball` (`grep -rl "D:/" tools`).
