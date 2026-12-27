@@ -41,7 +41,7 @@ Being free, private, local or on Windows is true but does not set the product ap
 - **Keys must never collide:** player keys (`PK`: 1-9, 0, q w e j y u i o), suggestion keys (`SK`: g h), action keys (`ACTS`: k a b d s t) and commands (r f x z v m [ ] n Delete Enter Space arrows , . Ctrl+Z).
 - One player list is shared by all videos.
 - Never upload videos or names. The server listens on 127.0.0.1 only.
-- Never ship AGPL models or weights (Ultralytics YOLO), or anything from VolleyVision, whose terms are AGPL-3.0 or CC BY-NC-ND 4.0 depending on where you look.
+- Never ship AGPL models or weights (Ultralytics YOLO, VolleyVision).
 - No automatic full box score.
 - `page.html` stays one file of plain JavaScript with no dependencies.
 - Suggestions show only if a `suggest.json` file exists. Only the experimental `tools/suggest2` writes one, and it runs only on the author's PC.

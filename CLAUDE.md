@@ -95,10 +95,9 @@ Finds where each point ends and cuts the highlight. If this step fails, `prepare
 & $py tools\highlight\highlights.py learn DIR         # relearns weights.json from marked.py
 ```
 
-- Flow in `find`: `touch` (ball flights, through `tools/suggest2`'s `depth.chain`) and `whistle` (whistle sounds) → `ending.candidates` (moments play could have stopped) → `see` / `vv` (VolleyVision on the likeliest few) → `section` (scores them with `weights.json`, picks start and end) → `cut` (applies them).
+- Flow in `find`: `touch` (ball flights, through `tools/suggest2`'s `depth.chain`) and `whistle` (whistle sounds) → `ending.candidates` (moments play could have stopped) → `section` (scores them with `weights.json`, picks start and end) → `cut` (applies them).
 - `cut` also joins a rally that runs on into the next, so rally ids can disappear. It leaves tagged rallies unjoined and never changes `manual` ones.
-- VolleyVision is optional. Without `models/volleyvision/actions.xml` it uses the ball and whistles only; keep that path working.
 - `ending.KEYS` must match the keys in `weights.json`. After changing a feature, run `learn` again.
-- `learn` needs a folder with, per game N, `f<N>.json` (from `touch.py`), `w<N>.json` (`whistle.py`), `v<N>_*.json` and `vm<N>.json` (`see.py`, the last with `--marked`), and `s<N>.json`, a copy of `state.json` from when the clips were marked. Times in `marked.py` are relative to the **full** rally's end.
+- `learn` needs a folder with, per game N, `f<N>.json` (from `touch.py`), `w<N>.json` (`whistle.py`) and `s<N>.json`, a copy of `state.json` from when the clips were marked. Times in `marked.py` are relative to the **full** rally's end.
 - `learn` trains on `FRESH` too, so those clips are no longer an unseen test. The accuracy in README.md came from before that; to measure a change, mark new clips.
-- `vv_convert.py` turns VolleyVision's YOLOv8 weights into OpenVINO without unpickling untrusted code. VolleyVision's licence file is AGPL-3.0 but its README says CC BY-NC-ND 4.0, so don't copy its code or weights into this repository, which is MIT. The tracked `weights.json` is this project's own.
+- `weights.json` is this project's own. Keep AGPL and non-commercial models (Ultralytics YOLO, VolleyVision) out of this repository, which is MIT.

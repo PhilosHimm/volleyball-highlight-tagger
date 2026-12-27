@@ -84,19 +84,6 @@ Make the setup package from the committed code with `python setup/build.py`. It 
 
 `tools/highlight/marked.py` holds the clips marked by eye. After adding more, run `highlights.py learn DIR` to update `weights.json`.
 
-### Optional: VolleyVision
-
-You don't need this. Highlights are found from the ball and the referee's whistle, and VolleyVision's action model made almost no difference in the test above.
-
-It is a separate project, and it is not included here or in the setup package. It names two licences: its licence file is **AGPL-3.0**, while its README says **CC BY-NC-ND 4.0**, which rules out commercial use and sharing changed versions. Both are stricter than this project's. If you want to try it, download its action model (`Stage II - Players & Actions/actions/yV8_medium/weights/best.pt`) from [VolleyVision](https://github.com/shukkkur/VolleyVision) and convert it from this folder:
-
-```powershell
-mkdir models\volleyvision
-fast-volleyball-tracking-inference\.venv\Scripts\python.exe tools\highlight\vv_convert.py best.pt models\volleyvision\actions.xml
-```
-
-Use the converted model only for yourself. Ask its author before you share it, or anything that includes it.
-
 ## Licence
 
 [MIT](LICENSE). Ball tracking and player detection come from [fast-volleyball-tracking-inference](https://github.com/asigatchov/fast-volleyball-tracking-inference) by Alexander Sigatchov, also MIT; the setup package includes parts of it with its licence. `ffmpeg`, `uv`, Python and the Python packages are downloaded during setup and have their own licences.

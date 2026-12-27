@@ -1,4 +1,4 @@
-"""Where did the point end? Ball flights say when play stops, the referee's whistle and VolleyVision help choose."""
+"""Where did the point end? Ball flights say when play stops, the referee's whistle helps choose."""
 import json,numpy as np
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];B=ROOT/'sessions';G={int(p.name.split()[1]):p.name for p in B.glob('Game *') if p.name.split()[1].isdigit()}
@@ -29,13 +29,9 @@ def candidates(L,W,rate,end=None):
         after=sum(q*(min(g['t1'],over+4)-g['t0']) for q,g in zip(p[i+1:],L[i+1:]) if g['t0']<over+4)
         gap=next((g['t0']-t for q,g in zip(p[i+1:],L[i+1:]) if q>=.5),6)
         w=max([rate(x[2])+.03*(x[3]-35) for x in W if x[1]>=.12 and -.3<x[0]-over<1.8]+[-1.])
-        s=f.get('see') or {};hit=max(s.get('spike',0),s.get('block',0),s.get('serve',0))      # it often calls a hit a serve
-        out.append(dict(i=i,t=t,late=0. if end is None else float(np.clip((over-end)/4,0,2)),over=over,before=min(before,5),after=min(after,4),gap=min(gap,4),whistle=float(np.clip(w,-1,2)),hit=hit,floor=float(np.clip((f['y1']-50)/12,0,1)),bounce=float(np.clip((f['y0']-52)/10,0,1)),up=f['y1']<6 or f['y1']<f['y0']-25))
+        out.append(dict(i=i,t=t,late=0. if end is None else float(np.clip((over-end)/4,0,2)),over=over,before=min(before,5),after=min(after,4),gap=min(gap,4),whistle=float(np.clip(w,-1,2)),floor=float(np.clip((f['y1']-50)/12,0,1)),bounce=float(np.clip((f['y0']-52)/10,0,1)),up=f['y1']<6 or f['y1']<f['y0']-25))
     return out
-KEYS=('late','before','after','whistle','hit','floor','bounce','up')
-def likely(C,k=4):
-    """The endings worth a look with VolleyVision."""
-    return sorted(range(len(C)),key=lambda i:-(.4*C[i]['before']-1.6*C[i]['after']+.9*C[i]['whistle']-C[i]['up']))[:k]
+KEYS=('late','before','after','whistle','floor','bounce','up')
 def rough(F,K):
     """First guess at every ending in a game, from the ball alone: used to learn the referee's pitch."""
     near=[]

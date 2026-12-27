@@ -1,10 +1,10 @@
 """Cut each rally down to its highlight: the build-up and the play that ends the point.
 
-    highlights.py learn DIR          learn how to pick an ending from the marked clips (DIR holds f/w/v<N>.json and the clips as they were marked, s<N>.json)
-    highlights.py find "GAME" ...    look at the ball, whistles and VolleyVision, and save sections to highlights.json
+    highlights.py learn DIR          learn how to pick an ending from the marked clips (DIR holds f/w<N>.json and the clips as they were marked, s<N>.json)
+    highlights.py find "GAME" ...    look at the ball and whistles, and save sections to highlights.json
     highlights.py make "GAME" [FILE]   the same, then set them on a newly prepared video that has no tags yet (FILE: state.json unless named)
 """
-import sys,json,time,cv2,numpy as np
+import sys,json,time,numpy as np
 from pathlib import Path
 from ending import *
 HERE=Path(__file__).resolve().parent;WEIGHTS=HERE/'weights.json'
@@ -32,17 +32,16 @@ def learn(D):
     T=[]
     for n in G:
         K={r['id']:dict(r,end=full(r)[1],start=full(r)[0]) for r in json.loads((D/f's{n}.json').read_text(encoding='utf-8'))['rallies']}
-        F=json.loads((D/f'f{n}.json').read_text());W=json.loads((D/f'w{n}.json').read_text());rate=ours(W,rough(F,K));V={}
-        for f in sorted(D.glob(f'v{n}_*.json'))+[D/f'vm{n}.json']:V.update(json.loads(f.read_text()))
+        F=json.loads((D/f'f{n}.json').read_text());W=json.loads((D/f'w{n}.json').read_text());rate=ours(W,rough(F,K))
         for i,o in {**{k:v[1] for k,v in END[n].items()},**FRESH[n]}.items():
-            C=candidates([dict(f,see=V.get(i,{}).get(str(j),{})) for j,f in enumerate(F[i])],W,rate,K[i]['end']);T.append((table(C),np.array([abs(c['over']-K[i]['end']-o)<.9 for c in C])))
+            C=candidates(F[i],W,rate,K[i]['end']);T.append((table(C),np.array([abs(c['over']-K[i]['end']-o)<.9 for c in C])))
     def loss(w):
         l=.15*(w**2).sum()
         for X,y in T:
             if y.any():z=X@w;p=np.exp(z-z.max());l-=np.log(p[y].sum()/p.sum()+1e-9)
         return l
     w=dict(zip(KEYS,minimize(loss,np.zeros(len(KEYS))).x.round(3).tolist()));WEIGHTS.write_text(json.dumps(w));print(len(T),'marked clips',w)
-def find(name,say=print,flights=None,whist=None,seen=None,file='state.json'):
+def find(name,say=print,flights=None,whist=None,file='state.json'):
     """Saves {clip: [start, end, point over, how sure]} next to the video's tags. Nothing in the tags changes."""
     d=B/name;st=json.loads((d/file).read_text(encoding='utf-8'));R=sorted((dict(r,start=full(r)[0],end=full(r)[1]) for r in st['rallies'] if r['status']!='notrally'),key=lambda r:r['start']);t0=time.time()
     if flights is None:
@@ -51,16 +50,9 @@ def find(name,say=print,flights=None,whist=None,seen=None,file='state.json'):
     if whist is None:
         import whistle;whist=whistle.whistles(whistle.sound(d/'proxy.mp4'))
     near=rough(flights,{r['id']:r for r in R});rate=ours(whist,near) if near and any(x[1]>=.12 for x in whist) else (lambda hz:-1.)
-    if seen is None and not (ROOT/'models/volleyvision/actions.xml').exists():say('  VolleyVision is not installed, using the ball and whistles only');seen={}
-    if seen is None:
-        import see;cap=cv2.VideoCapture(str(d/'proxy.mp4'));seen={}
-        for i,r in enumerate(R):
-            L=flights[r['id']];C=candidates(L,whist,rate)
-            seen[r['id']]={str(C[k]['i']):see.look(cap,L[C[k]['i']]['t1'],L[C[k]['i']]['x1']*12.8,L[C[k]['i']]['y1']*7.2) for k in likely(C)}
-            if i%20==19:say(f'  {i+1} of {len(R)} highlights',flush=True)
     w=json.loads(WEIGHTS.read_text());out={}
     for r in R:
-        s=section(r,[dict(f,see=seen.get(r['id'],{}).get(str(j),{})) for j,f in enumerate(flights[r['id']])],whist,rate,w,st['duration'])
+        s=section(r,flights[r['id']],whist,rate,w,st['duration'])
         if s:out[r['id']]=s
     (d/'highlights.json').write_text(json.dumps(out));say(f'{name}: {len(out)} of {len(R)} rallies cut to a highlight, {time.time()-t0:.0f}s',flush=True);return out
 def cut(rallies,H,ideas=None,keep=()):
