@@ -8,7 +8,9 @@
 <style>
 :root{color-scheme:dark;--bg:#14171c;--panel:#1d2229;--line:#343b46;--text:#eef1f5;--dim:#a5afbd;--ball:#ffd02e;--court:#3f7cff;--ok:#5fd08a;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+/* The editor fills the window: the video takes whatever height the controls leave, and the side panel scrolls by itself. */
+body:has(>main:not([hidden])){height:100dvh}
 button,input,select{font:inherit;color:inherit}
 button{background:#2a313b;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
 button:hover:not(:disabled){background:#36404d}
@@ -18,29 +20,30 @@ button.main:hover:not(:disabled){background:#ffdc62}
 input,select{background:#11141a;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
 :focus-visible{outline:2px solid var(--ball);outline-offset:2px}
 kbd{font:600 12px/1 Consolas,monospace;background:#0e1116;border:1px solid var(--line);border-radius:4px;padding:3px 6px;color:var(--dim)}
-header{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
 h1{font-size:16px;margin:0}
 h2{font-size:14px;margin:0 0 8px}
 #count{margin-left:auto;color:var(--dim)}
 #save{color:var(--dim);min-width:9ch}
 #save.bad{color:#ff9b8f}
 main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
-#left{padding:12px 16px;min-width:0}
-video{display:block;width:100%;max-height:calc(100dvh - 420px);background:#000;border-radius:6px}
+#left{padding:12px 16px;min-width:0;overflow-y:auto;display:flex;flex-direction:column}#left>*{flex:none}
+video{display:block;width:100%;background:#000;border-radius:6px}
+#left>#v{flex:1 1 0;min-height:180px}
 .bar{position:relative;touch-action:none;user-select:none;cursor:pointer;background:var(--panel);border-radius:6px;overflow:hidden}
-#strip{height:34px;margin:10px 0 6px}
+#strip{height:30px;margin:10px 0 6px}
 #strip button{position:absolute;top:0;height:100%;min-width:5px;padding:0;border:0;border-right:2px solid var(--bg);border-radius:3px;background:var(--court);font-size:12px;overflow:hidden}
 #strip button.maybe{background:repeating-linear-gradient(135deg,#526079 0 5px,#3b4557 5px 10px)}
 #strip button.tagged{background:#268650}
 #strip button.skipped{background:#343b46;color:var(--dim)}
 #strip button.notrally{background:#a8383b;color:#fff}
-#jump{max-width:min(340px,100%);font-variant-numeric:tabular-nums}
+#jump{width:min(230px,100%);font-variant-numeric:tabular-nums}
 #notBtn[aria-pressed=true]{background:#a8383b;border-color:#ff9b8f}
 #strip button[aria-current=true]{box-shadow:inset 0 0 0 3px var(--ball)}
 #strip button:focus-visible{outline-offset:-3px}
 .head{position:absolute;top:0;width:2px;margin-left:-1px;height:100%;background:#fff;pointer-events:none;z-index:3}
 #win{position:absolute;top:0;height:100%;border:1px solid #fff9;border-radius:3px;pointer-events:none;z-index:2}
-#zoom{height:64px}
+#zoom{height:58px}
 #zoom .seg{position:absolute;top:20px;bottom:6px;border-radius:4px;background:#3f7cff66;pointer-events:none}
 #zoom .seg.whole{background:none;border:1px dashed #7d8aa0;box-shadow:none}
 #zoom .seg.cur.tagged{background:#268650}#zoom .seg.maybe{background:#52607999}#zoom .seg.tagged{background:#26865099}#zoom .seg.skipped{background:#343b46}
@@ -52,12 +55,16 @@ video{display:block;width:100%;max-height:calc(100dvh - 420px);background:#000;b
 .grip::before{content:"";position:absolute;inset:-4px -6px}
 #tip{position:fixed;z-index:9;transform:translate(-50%,-100%);background:#0e1116;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:12px;pointer-events:none;font-variant-numeric:tabular-nums}
 #now{font-variant-numeric:tabular-nums;font-weight:600}#now span{color:var(--dim);font-weight:400}
-#times{margin:8px 0 0;font-variant-numeric:tabular-nums}#times b{color:var(--ball);font-weight:600;user-select:all}#times span{color:var(--dim);font-size:13px;margin-left:8px}#times #tFull{margin:0;font-size:inherit}
+#times{margin:10px 0 0;font-variant-numeric:tabular-nums}#times b{color:var(--ball);font-weight:600;user-select:all}#times span{color:var(--dim);font-size:13px;margin-left:8px}#times #tFull{margin:0;font-size:inherit}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#title{font-weight:600;font-variant-numeric:tabular-nums;margin-right:auto}
+#where{flex:1 1 260px;min-width:0}
+#said{color:var(--dim);font-size:13px;min-height:1.45em}
+#title{font-weight:600;font-variant-numeric:tabular-nums}
+#cut{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}#cut summary{cursor:pointer;color:var(--dim);width:max-content;border-radius:4px}#cut summary:hover{color:var(--text)}#cut .row{margin-top:8px}
+#todo[data-none]{visibility:hidden}
 #title span{color:var(--dim);font-weight:400}
 aside{border-left:1px solid var(--line);background:var(--panel);padding:14px;overflow:auto;display:flex;flex-direction:column;gap:18px}
-ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px}
+ul{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 li{display:flex;gap:4px}
 .player{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left}
 .player b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -76,6 +83,8 @@ li .edit{padding:6px 9px;color:var(--dim)}
 #sug [aria-pressed=true] small{color:#d5f5e1}
 form{display:flex;gap:6px}form input{min-width:0;flex:1}
 .hint{color:var(--dim);margin:0 0 8px;font-size:13px}
+#addTip{margin:6px 0 0;display:none}#addPlayer:focus-within+#addTip{display:block}
+#keySug[hidden]+dd{display:none}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;font-size:13px;align-items:center}dd{margin:0;color:var(--dim)}
 dialog{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px;padding:20px;width:min(440px,92vw)}
 dialog:modal{overscroll-behavior:contain}dialog::backdrop{background:#000a;overflow:hidden;overscroll-behavior:contain}
@@ -160,6 +169,7 @@ progress{width:100%;accent-color:var(--ball)}
 .open{color:inherit;text-decoration:none}.open::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .open:focus-visible{outline:none}
 .card:has(.open:focus-visible),#goOn:has(.open:focus-visible){outline:2px solid var(--ball);outline-offset:4px}
+.card.damaged p{color:#ff9b8f}.card.damaged .blank{aspect-ratio:16/9;border-radius:8px;background:#0e1116;outline:1px solid #ffffff14;outline-offset:-1px}
 .card:has(.open:hover)>img{outline:2px solid var(--ball);outline-offset:-2px}
 #goOn:has(.open:hover){border-color:var(--ball)}
 .card button{position:relative;z-index:1}
@@ -173,7 +183,7 @@ progress{width:100%;accent-color:var(--ball)}
 @media(max-width:820px){#home{grid-template-columns:1fr;height:auto}#side{border-right:0;border-bottom:1px solid var(--line);gap:14px}#side ul{display:flex;flex-wrap:wrap}#side li button{flex:none}#work{padding:20px 16px 32px}}
 @media(max-width:560px){#goOn{grid-template-columns:1fr}#goOn>img{aspect-ratio:16/9;height:auto}}
 [hidden]{display:none!important}
-@media(max-width:820px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:820px){body:has(>main:not([hidden])){height:auto}main{grid-template-columns:1fr}#left>#v{flex:none;height:auto;max-height:55dvh}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -204,7 +214,7 @@ progress{width:100%;accent-color:var(--ball)}
 <header hidden>
   <a id="goHome" href="#"><img src="/icon.ico" alt="">Home</a>
   <select id="session" aria-label="Video"></select>
-  <span id="count"></span><span id="save" role="status"></span>
+  <span id="count"></span><button id="todo"><span id="todoN"></span> <kbd>M</kbd></button><span id="save" role="status"></span>
   <button id="openSm" hidden>Label players</button>
   <button id="openHl">View highlights</button>
   <button class="main" id="openExport">Export highlights</button>
@@ -215,31 +225,33 @@ progress{width:100%;accent-color:var(--ball)}
     <div id="strip" class="bar" role="group" aria-label="Whole video"><div id="win"></div><div id="head" class="head"></div></div>
     <div id="zoom" class="bar" role="group" aria-label="Zoomed timeline"><div id="zhead" class="head"></div>
       <div class="grip" id="gStart" role="slider" tabindex="0" aria-label="Highlight start"></div><div class="grip" id="gEnd" role="slider" tabindex="0" aria-label="Highlight end"></div></div>
-    <div class="row" style="margin:6px 0 10px">
+    <div class="row" style="margin-top:8px">
       <div id="now"></div>
       <button id="playBtn">Play</button>
-      <button id="zOut" style="margin-left:auto">Zoom out</button><button id="zIn">Zoom in</button>
-    </div>
-    <div class="row">
-      <div id="title" aria-live="polite"></div>
-      <button data-do="prev">Previous</button>
+      <button id="speed">Speed <span></span> <kbd>V</kbd></button>
+      <button data-do="replay">Replay <kbd>R</kbd></button>
+      <button data-do="full">Full rally <kbd>F</kbd></button>
+      <button data-do="prev" style="margin-left:auto">Previous</button>
       <select id="jump" aria-label="Go to highlight"></select>
       <button data-do="next" class="main">Next</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <button data-do="replay">Replay highlight <kbd>R</kbd></button>
-      <button data-do="full">Full rally <kbd>F</kbd></button>
+      <div id="where"><div id="title" aria-live="polite"></div><div id="said" role="status"></div></div>
+      <button id="undo" disabled>Undo <kbd>Ctrl Z</kbd></button>
       <button data-do="skip" title="A real highlight, but not for your players">Skip <kbd>X</kbd></button>
       <button data-do="not" id="notBtn">Not a highlight <kbd>Z</kbd></button>
     </div>
-    <p id="times" hidden>In the original video: highlight <b id="tClip"></b><span id="tFull">, full rally <b id="tRally"></b></span> <span id="tFile"></span></p>
-    <div class="row" style="margin-top:8px">
-      <button data-do="start">Start here <kbd>[</kbd></button>
-      <button data-do="end">End here <kbd>]</kbd></button>
-      <button data-do="add">Add missed highlight <kbd>N</kbd></button>
-      <button id="undo" style="margin-left:auto" hidden>Undo delete <kbd>Ctrl Z</kbd></button>
-      <button data-do="remove" id="remove">Delete section <kbd>Del</kbd></button>
-    </div>
+    <details id="cut">
+      <summary>Trim, add or delete</summary>
+      <div class="row">
+        <button data-do="start">Start here <kbd>[</kbd></button>
+        <button data-do="end">End here <kbd>]</kbd></button>
+        <button id="zOut">Zoom out</button><button id="zIn">Zoom in</button>
+        <button data-do="add" style="margin-left:auto">Add missed highlight <kbd>N</kbd></button>
+        <button data-do="remove" id="remove">Delete highlight <kbd>Del</kbd></button>
+      </div>
+      <p id="times" hidden>In the original video: highlight <b id="tClip"></b><span id="tFull">, full rally <b id="tRally"></b></span> <span id="tFile"></span></p>
+    </details>
   </section>
   <aside>
     <section>
@@ -248,6 +260,7 @@ progress{width:100%;accent-color:var(--ball)}
       <p class="hint" id="noPlayers">Add the players you want highlights for. The list is shared by all your videos.</p>
       <ul id="players"></ul>
       <form id="addPlayer"><input id="newName" aria-label="Player name" placeholder="Player name" maxlength="40" autocomplete="off"><button>Add</button></form>
+      <p class="hint" id="addTip">Press Enter after each name. When everyone is added, press Enter on the empty box to start tagging.</p>
     </section>
     <section>
       <h2 id="actTitle">Action (optional)</h2>
@@ -256,7 +269,7 @@ progress{width:100%;accent-color:var(--ball)}
     <section>
       <h2>Keys</h2>
       <dl>
-        <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>Accept a suggestion</dd>
+        <dt id="keySug"><kbd>G</kbd> <kbd>H</kbd></dt><dd>Accept a suggestion</dd>
         <dt><kbd>Enter</kbd></dt><dd>Next highlight</dd>
         <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>Previous highlight</dd>
         <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
@@ -268,6 +281,11 @@ progress{width:100%;accent-color:var(--ball)}
   </aside>
 </main>
 <div id="tip" hidden></div>
+<dialog id="stale" aria-labelledby="staleT" style="width:min(460px,92vw)">
+  <h2 id="staleT">This video was changed in another tab</h2>
+  <p>Your last change here was not saved, so it can't overwrite the newer tags. Reload to carry on from those.</p>
+  <div class="row" style="justify-content:flex-end"><button class="main" id="staleGo" autofocus>Reload</button></div>
+</dialog>
 <dialog id="ed" aria-labelledby="edT">
   <form id="edForm">
     <h2 id="edT">Edit player</h2>
@@ -322,7 +340,7 @@ progress{width:100%;accent-color:var(--ball)}
         <video id="hv" playsinline preload="auto"></video>
         <input id="hSeek" type="range" min="0" step="0.01" value="0" aria-label="Position in clip">
         <div class="row">
-          <button id="hPrev">Previous</button><button id="hPlay" class="main">Play</button><button id="hNext">Next</button>
+          <button id="hPrev">Previous</button><button id="hPlay" class="main">Play</button><button id="hNext">Next</button><button id="hSpeed" title="Playback speed"><span></span> <kbd>V</kbd></button>
           <label><input type="checkbox" id="hKeep" checked> Play the next clip automatically</label>
           <button id="hEdit" style="margin-left:auto">Edit this clip</button>
           <button id="hExport">Export this clip</button>
@@ -343,6 +361,7 @@ progress{width:100%;accent-color:var(--ball)}
       <div id="whoList"></div>
     </fieldset>
     <p class="hint" id="expInfo"></p>
+    <p id="expLeft" style="margin:0 0 8px"></p>
     <label><input type="radio" name="mode" value="highlight" checked> Highlights only</label>
     <label><input type="radio" name="mode" value="full"> Full rallies</label>
     <progress id="bar" hidden aria-label="Export progress"></progress>
@@ -369,7 +388,33 @@ const get=async(u,body)=>{const r=await fetch(u,body===undefined?{}:{method:'POS
 
 let atHome=true;
 function note(t,bad){for(const i of ['save','homeMsg']){$(i).textContent=(i==='homeMsg')===atHome?t:'';$(i).className=bad?'bad':''}}
-function changed(){dirty=true;note('Saving…');clearTimeout(timer);timer=setTimeout(()=>flush().catch(()=>{}),250);draw()}
+// What just happened in the editor. Kept apart from the save status, which would replace it at once.
+let saidTimer=0;
+function say(t){clearTimeout(saidTimer);$('said').textContent=t;if(t)saidTimer=setTimeout(()=>$('said').textContent='',8000)}
+// Every change is found by comparing the highlights with how they were, so each one can be undone, whatever made it.
+// Steps are kept until the page is reloaded or another video is opened.
+let hist=[],kept=new Map();
+const copies=()=>new Map(S.rallies.map(r=>[r.id,JSON.stringify(r)]));
+const startHistory=()=>{hist=[];kept=copies()};
+function changed(merge){
+  const now=copies(),was=[...new Set([...kept.keys(),...now.keys()])].filter(id=>kept.get(id)!==now.get(id)).map(id=>[id,kept.get(id)]),top=hist.at(-1);kept=now;
+  if(!was.length)return draw();
+  if(merge&&top?.merge===merge&&Date.now()-top.t<1500)top.t=Date.now();   // holding an arrow key is one step
+  else{hist.push({was,merge,t:Date.now()});if(hist.length>200)hist.shift()}
+  saveSoon();draw();
+}
+function undo(){
+  const h=hist.pop();if(!h)return;const before=cur?.id;
+  for(const [id,text] of h.was){
+    S.rallies=S.rallies.filter(r=>r.id!==id);if(!text)continue;
+    const r=JSON.parse(text);r.tags=r.tags.filter(t=>S.players.some(p=>p.id===t.player));if(!r.tags.length&&r.status==='tagged')r.status='todo';S.rallies.push(r)}
+  S.rallies.sort((a,b)=>a.start-b.start);kept=copies();saveSoon();
+  cur=S.rallies.find(r=>r.id===h.was[0][0])??null;last=cur?.tags.at(-1)?.player??null;
+  if(cur&&cur.id!==before)pick(cur,false);else{stopAt=null;draw()}
+  say(cur?`Undone. Highlight ${num(cur)} is as it was before.`:'Undone. The added highlight is gone.');
+}
+const num=r=>S.rallies.indexOf(r)+1,todo=()=>S.rallies.filter(r=>r.status==='todo');
+function saveSoon(){dirty=true;note('Saving…');clearTimeout(timer);timer=setTimeout(()=>flush().catch(()=>{}),250)}
 async function flush(){
   clearTimeout(timer);
   if(saving)await saving.catch(()=>{});
@@ -379,31 +424,49 @@ async function flush(){
   saving=get('/api/state/'+encodeURIComponent(s.name),{rev:s.rev,rallies:s.rallies});
   try{s.rev=(await saving).rev;if(!dirty)note('Saved')}
   catch(e){dirty=true;
-    if(e.status===409){blocked=true;note('Changed in another tab. Reload this page.',true)}
-    else if(e.status)note('Not saved: '+e.message,true);else lost();
+    if(e.status===409){blocked=true;note('Not saved',true);v.pause();$('stale').showModal()}
+    else if(e.status){note('Not saved. '+e.message,true);if(e.status>=500){clearTimeout(timer);timer=setTimeout(()=>flush().catch(()=>{}),5000)}}else lost();
     throw e}
   finally{saving=null}
   if(dirty)return flush();
 }
+$('staleGo').onclick=()=>location.reload();$('stale').onclose=()=>$('stale').showModal();   // nothing can be saved any more, so there is no way past it
 addEventListener('beforeunload',e=>{if((dirty||saving)&&!blocked){flush().catch(()=>{});e.preventDefault()}});
 
-function play(from,to){stopAt=to;seek(from,true);v.play().catch(()=>{})}
-function pick(r,auto=true){cur=r;last=r.tags.at(-1)?.player??null;frame();draw();if(auto)play(r.start,r.end);else seek(r.start)}
+function play(from,to){stopAt=to;edge=false;seek(from,true);v.play().catch(()=>{})}
+function pick(r,auto=true){cur=r;last=r.tags.at(-1)?.player??null;frame();draw();if(auto)play(r.start,r.end);else{seek(r.start,true);stopAt=r.end;edge=false}}
+// Playing on past a highlight stops before the next one, so a late key can't tag the wrong clip. From there, Play goes on through the video.
+let edge=false;
+function onward(t){
+  stopAt=null;edge=false;if(!cur)return;
+  const to=Math.min(...S.rallies.filter(r=>r!==cur&&real(r)&&r.end>cur.end).map(r=>Math.max(r.start,cur.end)));
+  if(isFinite(to)&&t>=whole(cur)[0]-.5&&t<to-.05){stopAt=to;edge=true}
+}
 // Next and Previous pass over anything marked as not a highlight.
 const real=r=>r.status!=='notrally';
-function step(d){const L=S.rallies.filter(r=>real(r)||r===cur),t=v.currentTime,to=cur?L[L.indexOf(cur)+d]:d>0?L.find(r=>r.start>t):L.findLast(r=>r.start<t);if(to)pick(to);else{v.pause();note(d>0?'That was the last highlight':'This is the first highlight')}}
+function step(d,done=''){
+  const L=S.rallies.filter(r=>real(r)||r===cur),t=v.currentTime,to=cur?L[L.indexOf(cur)+d]:d>0?L.find(r=>r.start>t):L.findLast(r=>r.start<t),n=todo().length;
+  if(to){pick(to);return say(done)}
+  v.pause();say([done,!L.length?'There are no highlights yet. Press N to add one.':d<0?'This is the first highlight.':n?`That was the last highlight. ${n} still to do: press M.`:'All highlights are done. Choose Export highlights to make the reels.'].filter(Boolean).join(' '));
+}
+const next=()=>step(1,cur?.status==='todo'?`Highlight ${num(cur)} is still to do. M goes back to it.`:'');
+function nextTodo(){
+  const L=todo(),to=L.find(r=>num(r)>num(cur))??L[0];
+  if(!to)return say('There is nothing left to do.');
+  const only=to===cur;pick(to);say(only?'This is the only one left to do.':'');
+}
 function toggle(p){
-  if(!cur)return note('No highlight here. Press N to add one');
+  if(!cur)return say('No highlight here. Press N to add one.');say('');
   if(cur.tags.some(t=>t.player===p.id)){cur.tags=cur.tags.filter(t=>t.player!==p.id);last=cur.tags.at(-1)?.player??null}
   else{cur.tags.push({player:p.id,action:null});last=p.id}
   cur.status=cur.tags.length?'tagged':'todo';changed();
 }
-function act(a){const t=cur?.tags.find(t=>t.player===last);if(!t)return note('Pick a player first');t.action=t.action===a?null:a;changed()}
+function act(a){const t=cur?.tags.find(t=>t.player===last);if(!t)return say('Pick the player first, then the action.');say('');t.action=t.action===a?null:a;changed()}
 // Suggestions are only a shortcut: nothing is a tag until one is accepted. Accepting the other name swaps them.
 const ideas=()=>{const g=cur&&real(cur)?sug[cur.id]:null;return g?g.players.map(id=>({p:S.players.find(p=>p.id===id),action:g.action})).filter(i=>i.p):[]};
 const isTagged=i=>cur.tags.some(t=>t.player===i.p.id&&t.action===i.action);
 function accept(n){
-  const L=ideas(),i=L[n];if(!i)return note('No suggestion for this clip');
+  const L=ideas(),i=L[n];if(!i)return say('No suggestion for this highlight.');say('');
   if(isTagged(i))return toggle(i.p);
   cur.tags=cur.tags.filter(t=>t.player!==i.p.id&&!L.some(o=>o.p.id===t.player&&o.action===t.action));
   cur.tags.push({player:i.p.id,action:i.action});last=i.p.id;cur.status='tagged';changed();
@@ -413,10 +476,6 @@ function drawSug(){
   $('sug').replaceChildren(el('p',{className:'hint',textContent:L.length?'Suggested, not saved until you pick one':cur&&!real(cur)?'':'No suggestion for this clip'}),...L.map((i,n)=>{
     const b=el('button',{onclick:()=>accept(n)},el('kbd',{textContent:SK[n].toUpperCase()}),el('b',{textContent:i.p.name}),el('small',{textContent:i.action}));b.setAttribute('aria-pressed',isTagged(i));return b}));
 }
-// Deleted sections can be brought back until the page is reloaded or another video is opened.
-let gone=[];
-function undo(){const r=gone.pop();if(!r)return;r.tags=r.tags.filter(t=>S.players.some(p=>p.id===t.player));if(!r.tags.length&&r.status==='tagged')r.status='todo';
-  S.rallies.push(r);S.rallies.sort((a,b)=>a.start-b.start);cur=r;changed();pick(r,false)}
 $('undo').onclick=undo;
 $('jump').onchange=e=>{const r=S.rallies.find(r=>r.id===e.target.value);e.target.blur();if(r)pick(r)};
 let jumpSig='';
@@ -427,22 +486,22 @@ function drawJump(){
   $('jump').value=cur?.id??'';$('jump').disabled=!rows.length;
 }
 const DO={
-  prev:()=>step(-1),next:()=>step(1),replay:()=>play(cur.start,cur.end),full:()=>play(...whole(cur)),
-  skip(){cur.tags=[];last=null;cur.status='skipped';changed();step(1)},
-  not(){if(!real(cur)){cur.status='todo';return changed()}cur.tags=[];last=null;cur.status='notrally';changed();step(1)},
-  start(){const t=v.currentTime;if(t>=cur.end-1)return note('Start must be before the end');cur.start=+t.toFixed(2);changed()},
-  end(){const t=Math.min(v.currentTime,S.duration);if(t<=cur.start+1)return note('End must be after the start');cur.end=+t.toFixed(2);stopAt=null;changed()},
+  prev:()=>step(-1),next,replay:()=>play(cur.start,cur.end),full:()=>play(...whole(cur)),
+  skip(){const n=num(cur);cur.tags=[];last=null;cur.status='skipped';changed();step(1,`Highlight ${n} skipped. Ctrl+Z brings it back.`)},
+  not(){if(!real(cur)){cur.status='todo';return changed()}const n=num(cur);cur.tags=[];last=null;cur.status='notrally';changed();step(1,`Highlight ${n} marked as not a highlight. Ctrl+Z brings it back.`)},
+  start(){const t=v.currentTime;if(t>=cur.end-1)return say('The start must be before the end.');cur.start=+t.toFixed(2);changed();say(`Now starts at ${fmt(t+(S.offset??0))}.`)},
+  end(){const t=Math.min(v.currentTime,S.duration);if(t<=cur.start+1)return say('The end must be after the start.');cur.end=+t.toFixed(2);onward(t);changed();say(`Now ends at ${fmt(t+(S.offset??0))}.`)},
   add(){const t=v.currentTime,r={id:'m'+Date.now(),start:+Math.max(0,t-8).toFixed(2),end:+Math.min(S.duration,t+2).toFixed(2),kind:'manual',status:'todo',tags:[]};
-    S.rallies.push(r);S.rallies.sort((a,b)=>a.start-b.start);cur=r;last=null;stopAt=null;frame();changed();note('Highlight added. Drag its yellow edges to adjust')},
-  remove(){const i=S.rallies.indexOf(cur);gone.push(cur);S.rallies.splice(i,1);cur=S.rallies[Math.min(i,S.rallies.length-1)]??null;last=null;v.pause();changed();if(cur)pick(cur,false)}
+    S.rallies.push(r);S.rallies.sort((a,b)=>a.start-b.start);cur=r;last=null;onward(t);frame();changed();say('Highlight added. Drag its yellow edges to adjust it.')},
+  remove(){const i=S.rallies.indexOf(cur);S.rallies.splice(i,1);cur=S.rallies[Math.min(i,S.rallies.length-1)]??null;last=null;v.pause();changed();if(cur)pick(cur,false);say(`Highlight ${i+1} deleted. Ctrl+Z brings it back.`)}
 };
 document.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{if(cur||['add','prev','next'].includes(b.dataset.do))DO[b.dataset.do]()});
 
 function draw(){
   // Lists are rebuilt, so keep the place of someone moving through them with Tab.
   const f=document.activeElement,box=f?.matches(':focus-visible')&&f.closest('#players,#acts,#strip,#sug'),at=box?[...box.querySelectorAll('button')].indexOf(f):-1;
-  const strip=$('strip');strip.querySelectorAll('button').forEach(b=>b.remove());
-  S.rallies.forEach((r,i)=>{const b=el('button',{className:`${r.kind} ${r.status}`,textContent:(r.end-r.start)/S.duration*strip.clientWidth>=String(i+1).length*7+3?i+1:'',onclick:()=>pick(r)});
+  const strip=$('strip'),wide=strip.clientWidth;strip.querySelectorAll('button').forEach(b=>b.remove());
+  S.rallies.forEach((r,i)=>{const b=el('button',{className:`${r.kind} ${r.status}`,textContent:(r.end-r.start)/S.duration*wide>=String(i+1).length*7+3?i+1:'',onclick:()=>pick(r)});
     b.style.left=r.start/S.duration*100+'%';b.style.width=(r.end-r.start)/S.duration*100+'%';
     b.setAttribute('aria-current',r===cur);b.setAttribute('aria-label',`Highlight ${i+1} at ${orig(r.start,r.end)}${!real(r)?', not a highlight':r.status==='todo'?', not tagged':', '+r.status}${r.kind==='maybe'&&real(r)?', maybe a highlight':''}`);strip.append(b)});
   drawZoom();
@@ -450,9 +509,10 @@ function draw(){
   $('title').replaceChildren(...(cur?[`Highlight ${S.rallies.indexOf(cur)+1} of ${S.rallies.length} `,el('span',{textContent:`${!real(cur)?' · not a highlight, press Z to undo':cur.kind==='maybe'&&cur.status==='todo'?' · might not be a highlight':''}${cur.status==='skipped'?' · skipped':''}`})]:[S.rallies.length?'Between highlights. Press N to add one here.':'No highlights found. Play the video and press N to add one.']));
   $('times').hidden=!cur;
   if(cur){$('tRally').textContent=orig(...whole(cur));$('tClip').textContent=orig(cur.start,cur.end);$('tFull').hidden=$('tRally').textContent===$('tClip').textContent;$('tFile').textContent=(S.original??S.source).split(/[\\/]/).pop()}
-  $('remove').disabled=!cur;$('undo').hidden=!gone.length;drawJump();
+  $('remove').disabled=!cur;$('undo').disabled=!hist.length;drawJump();
   $('count').textContent=`${S.rallies.filter(r=>r.status!=='todo').length} of ${S.rallies.length} highlights done`;
-  drawSug();$('noPlayers').hidden=S.players.length>0;
+  const n=todo().length;$('todoN').textContent=`${n} to do`;$('todo').toggleAttribute('data-none',!n);
+  $('keySug').hidden=!Object.keys(sug).length;drawSug();$('noPlayers').hidden=S.players.length>0;
   $('players').replaceChildren(...S.players.map((p,i)=>{
     const t=cur?.tags.find(t=>t.player===p.id),n=S.rallies.filter(r=>r.tags.some(t=>t.player===p.id)).length;
     const b=el('button',{className:'player',onclick:()=>toggle(p)},...(PK[i]?[el('kbd',{textContent:PK[i].toUpperCase()})]:[]),el('b',{textContent:p.name}),el('small',{textContent:t?.action??(n===1?'1 clip':n+' clips')}));
@@ -477,21 +537,31 @@ $('edDel').onclick=async()=>{const p=edP;
       const c=await get('/api/clips/'+p.id),g=Object.keys(c).length,n=Object.values(c).reduce((a,b)=>a+b,0);
       edSure=true;$('edMsg').textContent=`This removes ${p.name} from every video${n?`, with their tags on ${n} clip${n>1?'s':''}${g>1?` in ${g} videos`:''}`:''}. It can't be undone.`;$('edDel').textContent='Yes, remove';return}
     const at=cur?.id;await get('/api/players',{op:'remove',id:p.id});S=await get('/api/state/'+encodeURIComponent(S.name));
-    cur=S.rallies.find(r=>r.id===at)??null;last=cur?.tags.at(-1)?.player??null;$('ed').close();draw();note('Saved')
+    startHistory();cur=S.rallies.find(r=>r.id===at)??null;last=cur?.tags.at(-1)?.player??null;$('ed').close();draw();note('Saved')
   }catch(x){$('edMsg').textContent=x.message}};
 $('edNo').onclick=()=>$('ed').close();
-$('addPlayer').onsubmit=async e=>{e.preventDefault();const n=$('newName').value.trim();if(!n)return;
+$('addPlayer').onsubmit=async e=>{e.preventDefault();const n=$('newName').value.trim();
+  if(!n){$('newName').blur();if(S.players.length&&cur)play(cur.start,cur.end);return}
+  // The box still has the cursor after adding names, so a first tag can land in it.
+  const key=S.players[PK.indexOf(n.toLowerCase())];if(key){$('newName').value='';$('newName').blur();return say(`“${n}” is the key for ${key.name}, so it was not added as a name. Press it again to tag ${key.name}.`)}
   try{S.players=await get('/api/players',{op:'add',name:n});$('newName').value='';draw();note('Saved')}catch(x){note(x.message,true)}};
 $('newName').onkeydown=e=>{if(e.key==='Escape')e.target.blur()};
 
-// Pausing inside a clip keeps its stopping point; from anywhere else the video just plays on.
-v.onclick=()=>{if(stopAt!==null&&v.currentTime>=stopAt)stopAt=null;v.paused?v.play().catch(()=>{}):v.pause()};
+// Pausing inside a clip keeps its stopping point.
+v.onclick=()=>{if(!v.paused)return v.pause();if(stopAt===null||v.currentTime>=stopAt)onward(v.currentTime);v.play().catch(()=>{})};
+// Loading another video resets the speed to the default one, so set both.
+const SPEEDS=[1,1.5,2];
+function setSpeed(x){localStorage.speed=x;for(const p of [v,$('hv')])p.defaultPlaybackRate=p.playbackRate=x;for(const b of ['speed','hSpeed'])$(b).firstElementChild.textContent=x+'x'}
+const faster=()=>setSpeed(SPEEDS[(SPEEDS.indexOf(v.playbackRate)+1)%SPEEDS.length]);
+setSpeed(SPEEDS.includes(+localStorage.speed)?+localStorage.speed:1);$('speed').onclick=$('hSpeed').onclick=faster;
+$('todo').onclick=nextTodo;
+$('cut').open=localStorage.cut==='1';$('cut').ontoggle=()=>localStorage.cut=$('cut').open?1:0;
 $('playBtn').onclick=v.onclick;
 v.onplay=v.onpause=()=>$('playBtn').textContent=v.paused?'Play':'Pause';
 
 // Seeking: while one seek is loading only the newest target is kept, so dragging stays smooth.
 let want=null;
-function seek(t,keepStop){if(!keepStop)stopAt=null;want=Math.min(Math.max(t,0),S.duration-.02);if(!v.seeking)v.currentTime=want;heads()}
+function seek(t,keepStop){if(!keepStop)onward(t);want=Math.min(Math.max(t,0),S.duration-.02);if(!v.seeking)v.currentTime=want;heads()}
 v.onseeked=()=>{if(want!==null&&Math.abs(want-v.currentTime)>.02)v.currentTime=want;else want=null};
 
 // Zoomed timeline: shows a.. b seconds of the video.
@@ -523,7 +593,7 @@ function drawZoom(){
 }
 function trim(k,t){cur[k]=+(k==='start'?Math.min(Math.max(t,0),cur.end-1):Math.max(Math.min(t,S.duration),cur.start+1)).toFixed(2);seek(cur[k])}
 // Scrubbing the whole video selects the highlight you land in, so a tag never goes to one you left.
-function selectAt(t){if(cur&&on(cur,t))return;const here=S.rallies.filter(r=>on(r,t)),wide=S.rallies.filter(r=>near(r,t)),to=here.find(real)??here[0]??(wide.includes(cur)?cur:wide.find(real)??wide[0])??null;if(cur&&to===cur)return;cur=to;last=cur?.tags.at(-1)?.player??null;if(cur)frame();draw()}
+function selectAt(t,through){if(cur&&on(cur,t))return;const here=S.rallies.filter(r=>on(r,t)),wide=S.rallies.filter(r=>near(r,t)),to=here.find(real)??here[0]??(wide.includes(cur)?cur:wide.find(real)??wide[0])??null;if(cur&&to===cur)return;cur=to;last=cur?.tags.at(-1)?.player??null;if(!through)onward(t);say(through&&cur?`Now on highlight ${num(cur)}.`:'');if(cur)frame();draw()}
 const timeAt=(bar,x)=>{const b=bar.getBoundingClientRect(),f=Math.min(Math.max((x-b.left)/b.width,0),1);return bar.id==='strip'?f*S.duration:view.a+f*(view.b-view.a)};
 for(const bar of [$('strip'),$('zoom')]){
   bar.onpointerdown=e=>{if(e.button)return;skipClick=false;const g=e.target.closest('.grip');drag={bar,x:e.clientX,grip:g&&(g.id==='gStart'?'start':'end'),moved:false,play:!v.paused}};
@@ -548,11 +618,11 @@ for(const bar of [$('strip'),$('zoom')]){
 addEventListener('pointerup',()=>{if(!$('strip').matches(':hover')&&!$('zoom').matches(':hover'))$('tip').hidden=true});
 $('zoom').addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){const w=view.b-view.a;setView(view.a+Math.sign(e.deltaX||e.deltaY)*w*.1,w);drawZoom()}else zoomBy(e.deltaY>0?1.25:.8,timeAt($('zoom'),e.clientX))},{passive:false});
 $('zIn').onclick=()=>zoomBy(.5);$('zOut').onclick=()=>zoomBy(2);
-for(const [id,k] of [['gStart','start'],['gEnd','end']])$(id).onkeydown=e=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();v.pause();trim(k,cur[k]+d*(e.shiftKey?1:.1));changed()};
+for(const [id,k] of [['gStart','start'],['gEnd','end']])$(id).onkeydown=e=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();v.pause();trim(k,cur[k]+d*(e.shiftKey?1:.1));changed(cur.id+k)};
 (function tick(){if(S){heads();
   // Watching straight through: move on to each highlight as it starts, and keep it selected until the next.
-  if(!v.paused&&stopAt===null&&!v.seeking&&!drag&&!(cur&&v.currentTime>=cur.start&&v.currentTime<=cur.end)&&S.rallies.some(r=>real(r)&&v.currentTime>=r.start&&v.currentTime<=r.end))selectAt(v.currentTime);
-  if(stopAt!==null&&!v.seeking&&v.currentTime>=stopAt){v.pause();stopAt=null}}requestAnimationFrame(tick)})();
+  if(!v.paused&&stopAt===null&&!v.seeking&&!drag&&!(cur&&v.currentTime>=cur.start&&v.currentTime<=cur.end)&&S.rallies.some(r=>real(r)&&v.currentTime>=r.start&&v.currentTime<=r.end))selectAt(v.currentTime,true);
+  if(stopAt!==null&&!v.seeking&&v.currentTime>=stopAt){v.pause();stopAt=null;if(edge)say('Stopped before the next highlight. Enter goes to it.')}}requestAnimationFrame(tick)})();
 v.onerror=()=>lost();
 // The server window was closed: wait for it, then carry on where we were.
 let down=false;
@@ -562,25 +632,34 @@ async function lost(){
   for(;;){try{await get('/api/sessions');break}catch{waited=true;note('Disconnected. Open the Highlight tagger again to continue.',true);await new Promise(r=>setTimeout(r,2000))}}
   down=false;
   if(v.error){if(!waited)return note('This video could not be played',true);v.src='/video/'+encodeURIComponent(S.name);v.currentTime=t}
+  if(!waited)await new Promise(r=>setTimeout(r,2000));   // the tagger is there but did not answer, so don't ask it again at once
   note('Reconnected');flush().catch(()=>{});
 }
 
+// A button clicked with the mouse gives the keyboard back, or Enter and Space would press it again on the next highlight.
+addEventListener('click',e=>{if(e.detail)e.target.closest?.('main button,header button,summary')?.blur()},true);
+const isOpen=CSS.supports('selector(:open)')?x=>x.matches(':open'):()=>true;
 addEventListener('keydown',e=>{
-  if(!atHome&&S&&e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&gone.length&&!document.querySelector('dialog[open]')&&!e.target.matches('input')){e.preventDefault();return undo()}
-  if(atHome||!S||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]')||e.target.matches('input:not([type=radio]),select'))return;
+  // The same for a list that was closed without choosing: letters and numbers are for tagging again.
+  if(!atHome&&e.target.matches('header select,main select')&&!isOpen(e.target)&&(e.key==='Escape'||/^[a-z0-9[\],.]$/i.test(e.key)))e.target.blur();
+  const typing=document.activeElement?.matches('input:not([type=radio]),select');
+  if(!atHome&&S&&e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&hist.length&&!document.querySelector('dialog[open]')&&!e.target.matches('input')){e.preventDefault();return undo()}
+  if(atHome||!S||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]')||typing)return;
   const k=e.key.toLowerCase();let f;
-  if(k==='enter')f=()=>step(e.shiftKey?-1:1);
+  if(k==='enter')f=()=>e.shiftKey?step(-1):next();
   else if(k===' ')f=()=>v.onclick();
   else if(k==='arrowleft'||k==='arrowright')f=()=>seek((want??v.currentTime)+(k==='arrowleft'?-1:1)*(e.shiftKey?10:1));
   else if(k===','||k==='.')f=()=>{v.pause();seek((want??v.currentTime)+(k===','?-1:1)/59.94)};
   else if(k==='n')f=DO.add;
+  else if(k==='m')f=nextTodo;
+  else if(k==='v')f=faster;
   else if(k==='delete')f=cur&&DO.remove;
   else if(SK.includes(k))f=cur&&(()=>accept(SK.indexOf(k)));
   else if(cur||S.players[PK.indexOf(k)]){const map={r:'replay',f:'full',x:'skip',z:'not','[':'start',']':'end'};
     const a=ACTS.find(a=>a[0]===k),p=S.players[PK.indexOf(k)];
     if(map[k])f=cur&&DO[map[k]];else if(a)f=()=>act(a[1]);else if(p)f=()=>toggle(p)}
   // Enter and Space keep their normal job on a button reached with Tab.
-  if(!f||((k==='enter'||k===' ')&&e.target.matches('button:focus-visible')))return;
+  if(!f||((k==='enter'||k===' ')&&e.target.matches('button:focus-visible,summary:focus-visible')))return;
   e.preventDefault();
   if(!e.repeat||k.startsWith('arrow')||k===','||k==='.')f();
 });
@@ -645,7 +724,8 @@ hv.onerror=()=>{$('hMsg').textContent='This video could not be loaded. Check tha
 $('hSeek').oninput=e=>{hDone=false;hv.currentTime=hStart(hShown[hi])+ +e.target.value};
 $('hClose').onclick=()=>$('hl').close();
 $('hl').onclose=()=>hv.pause();
-$('hl').onkeydown=e=>{if(e.key===' '&&H.length&&!e.target.matches('button,select,input[type=checkbox]')){e.preventDefault();hToggle()}};
+$('hl').onkeydown=e=>{if(e.key.toLowerCase()==='v'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!(e.target.matches('select')&&isOpen(e.target))){e.preventDefault();if(!e.repeat)faster()}
+  if(e.key===' '&&H.length&&!e.target.matches('button,select,input[type=checkbox]')){e.preventDefault();hToggle()}};
 // Saves the clip exactly as it is shown here: the highlight or the full rally.
 let outName='';
 $('hExport').onclick=async()=>{
@@ -708,6 +788,7 @@ function drawWho(){
   const all=boxes(),ids=picked(),n=S.rallies.filter(r=>r.tags.some(t=>ids.includes(t.player))).length;
   $('whoAll').checked=ids.length===all.length;$('whoAll').indeterminate=ids.length>0&&ids.length<all.length;
   $('expInfo').textContent=!all.length?'Tag at least one highlight first.':!n?'Choose at least one player.':`${n} tagged ${n>1?'highlights':'highlight'} for ${ids.length} player${ids.length>1?'s':''}. Each player gets separate clips, one combined reel and a list of times in the original video.${ids.length<all.length?' Earlier exports for the other players stay as they are.':''}`;
+  const t=todo().length;$('expLeft').textContent=t&&all.length?`${t} highlight${t>1?'s are':' is'} still to do and won't be in the reels. To tag ${t>1?'them':'it'}, close this and press M.`:'';
   $('go').disabled=exporting||!n}
 $('whoAll').onchange=e=>{boxes().forEach(b=>b.checked=e.target.checked);drawWho()};
 $('whoList').onchange=drawWho;
@@ -731,7 +812,7 @@ $('expForm').onsubmit=async e=>{e.preventDefault();const ids=picked();if(exporti
   exporting=false;drawWho()};
 
 async function open_(name){
-  await flush();const [st,g]=await Promise.all([get('/api/state/'+encodeURIComponent(name)),get('/api/suggestions/'+encodeURIComponent(name))]);S=st;sug=g;blocked=false;gone=[];cur=null;last=null;stopAt=null;note('');
+  await flush();const [st,g]=await Promise.all([get('/api/state/'+encodeURIComponent(name)),get('/api/suggestions/'+encodeURIComponent(name))]);S=st;sug=g;blocked=false;startHistory();cur=null;last=null;stopAt=null;note('');
   L=null;v.src='/video/'+encodeURIComponent(name);document.querySelector('main').hidden=false;localStorage.session=name;
   const r=S.rallies.find(r=>r.status==='todo')??S.rallies[0];if(r)pick(r,false);else draw();
 }
@@ -758,7 +839,7 @@ async function route(was){
   }catch(x){history.replaceState(null,'','#');await showHome();note(x.message,true);return false}
 }
 async function showHome(){
-  v.pause();stopAt=null;const from=atHome?'':S?.name;atHome=true;S=NONE;cur=null;sug={};gone=[];
+  v.pause();stopAt=null;const from=atHome?'':S?.name;atHome=true;S=NONE;cur=null;sug={};hist=[];
   document.querySelector('main').hidden=document.querySelector('header').hidden=true;$('home').hidden=false;document.title='Highlight tagger';note('');
   await loadHome();
   if(from)[...document.querySelectorAll('#grid .open')].find(a=>a.textContent===from)?.focus({preventScroll:true});
@@ -770,9 +851,9 @@ async function loadHome(){
     if($('homeMsg').dataset.off){delete $('homeMsg').dataset.off;note('Reconnected')}
     for(const a of L.adds)if(a.state==='ready'&&was?.adds.some(b=>b.id===a.id&&b.state!=='ready'))note(`${a.name} is ready to tag.`);
     drawHome();if(L.adds.some(a=>['waiting','working','stopped'].includes(a.state)))homeTimer=setTimeout(loadHome,1000);
-  }catch{if(!atHome)return;note('Disconnected. Open the Highlight tagger again to continue.',true);$('homeMsg').dataset.off=1;homeTimer=setTimeout(loadHome,2000)}
+  }catch(e){if(!atHome)return;note(e.status?e.message:'Disconnected. Open the Highlight tagger again to continue.',true);$('homeMsg').dataset.off=1;homeTimer=setTimeout(loadHome,2000)}
 }
-const fillNames=()=>$('session').replaceChildren(...L.videos.map(x=>el('option',{value:x.name,textContent:x.name})));
+const fillNames=()=>$('session').replaceChildren(...L.videos.filter(x=>!x.damaged).map(x=>el('option',{value:x.name,textContent:x.name})));
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`,byName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true});
 const left=x=>x.strip.length-x.done,progressOf=x=>!x.strip.length?'No highlights found':left(x)?`${x.done} of ${x.strip.length} highlights done`:`All ${x.strip.length} highlights done`;
 const long=t=>t>=3600?`${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`:fmt(t);
@@ -786,17 +867,19 @@ const link=x=>el('a',{className:'open',href:'#'+enc(x.name),textContent:x.name})
 // Rebuild a part only when it changed, so nothing moves under the mouse or loses its place.
 const fresh=(k,x)=>{const t=JSON.stringify(x);if(shown[k]===t)return false;shown[k]=t;return true};
 function drawHome(){
-  const at=opened(),when=x=>at[x.name]??(x.name===localStorage.session?1:0),V=L.videos,by=$('sort').value;
+  const at=opened(),when=x=>at[x.name]??(x.name===localStorage.session?1:0),V=L.videos.filter(x=>!x.damaged),broken=L.videos.filter(x=>x.damaged),by=$('sort').value;
   const isNew=x=>!at[x.name]&&L.adds.some(a=>a.name===x.name&&a.state==='ready'),rank=x=>isNew(x)?Infinity:when(x);
   const list=[...V].sort(by==='name'?byName:by==='left'?(a,b)=>left(b)-left(a)||byName(a,b):(a,b)=>rank(b)-rank(a)||byName(a,b)),x=[...V].sort((a,b)=>when(b)-when(a))[0],on=x&&when(x);
-  if(fresh('grid',[list,on&&x.name,list.map(isNew)])){
-    $('grid').replaceChildren(...list.map(x=>el('li',{},el('article',{className:'card'},pic(x),el('h3',{},link(x)),
-      el('div',{},el('p',{},...(isNew(x)?[el('b',{className:'new',textContent:'New'})]:[]),progressOf(x)),line(x)),
+  if(fresh('grid',[list,broken,on&&x.name,list.map(isNew)])){
+    // Nothing here changes or deletes a damaged file: it may still be possible to rescue it.
+    $('grid').replaceChildren(...broken.map(x=>el('li',{},el('article',{className:'card damaged'},el('div',{className:'blank'}),el('h3',{textContent:x.name}),
+      el('p',{textContent:`The file with this video's tags is damaged. ${x.copy?'Close the Highlight tagger window and open it again to go back to the last good copy.':`To start again, delete the folder “sessions\\${x.name}” and add the video again.`}${x.exported?' Exported clips are not affected.':''}`})))),...list.map(x=>el('li',{},el('article',{className:'card'},pic(x),el('h3',{},link(x)),
+      el('div',{},el('p',{},...(isNew(x)?[el('b',{className:'new',textContent:'New'})]:[]),progressOf(x)),line(x),...(x.restored?[el('p',{textContent:'Its file was damaged, so an earlier copy was put back. The last change may be missing.'})]:[])),
       el('span',{className:'time',textContent:long(x.duration)}),
       ...(x.missing||x.exported?[el('footer',{},x.missing?'Original video not found':'',...(x.exported?[Object.assign(el('button',{textContent:'Exported clips',title:'Open the folder',onclick:()=>get('/api/open',{session:x.name}).catch(e=>note(e.message,true))}),{ariaLabel:`Open the exported clips from ${x.name}`})]:[]))]:[])))));
     $('goOn').hidden=!on;
     if(on)$('goOn').replaceChildren(pic(x),el('div',{},el('p',{textContent:left(x)?'Continue tagging':'Last opened'}),el('h3',{},link(x)),line(x),el('p',{textContent:progressOf(x)})));
-    $('lib').hidden=!V.length;$('sideHl').disabled=$('openHl').disabled=$('openExport').disabled=!V.length;$('tiles').classList.toggle('first',!on);
+    $('lib').hidden=!L.videos.length;$('sideHl').disabled=$('openHl').disabled=$('openExport').disabled=!V.length;$('tiles').classList.toggle('first',!on);
     $('addHint').textContent=V.length?'Finds the highlights for you':'Choose a game video. Its highlights are found for you, which takes about as long as the video itself. Nothing is uploaded.';
   }
   fillNames();S=NONE;S.players=L.players;$('sideSm').hidden=!L.labels;

@@ -20,7 +20,7 @@ You now have two icons on your desktop: **Add volleyball videos** and **Highligh
 
 1. **Open "Highlight tagger"** and choose **Add video** on the home screen. Getting a video ready takes about as long as the video itself. Keep the small Highlight tagger window open until it is done; you can tag other videos meanwhile.
 2. **Open the video** from the home screen and add your players' names.
-3. **Tag each clip**: press the key next to the player who made the play, then `Enter` for the next clip. Press `F` to see the full rally, or `X` to skip a clip.
+3. **Tag each clip**: press the key next to the player who made the play, then `Enter` for the next clip. Press `F` to see the full rally, `X` to skip a clip, or `V` to play faster. `Ctrl+Z` undoes your last change, and `M` goes to the next clip you haven't tagged.
 4. **Choose "Export highlights"** to save separate clips and one reel for each player.
 
 You can also drop videos on "Add volleyball videos" on your desktop instead of using Add video.
@@ -45,7 +45,10 @@ Keep your original videos where they are, because clips are cut from them. Each 
 | "The other setup files are missing" | Extract the zip first, then run `Setup.bat` from the new folder |
 | Your video is not on the home screen | It shows up once it is ready. If you closed the Highlight tagger while it was preparing, add the video again. If you used "Add volleyball videos", wait until it says "Next: open the Highlight tagger", then reload the page |
 | "The original video is missing" | Put the video back where it was when you added it |
-| A clip ends too early or too late | Drag its yellow edges, or press `[` and `]` where it should start and end |
+| "Not saved" | Check that the disk isn't full. The page keeps trying, so leave it open until it says "Saved" |
+| "Could not be replaced" when exporting | Close the clip or reel in your video player, then export again. Your last export is still there |
+| "The file with this video's tags is damaged" | Close the Highlight tagger and open it again. It goes back to the last good copy if there is one |
+| A clip ends too early or too late | Drag its yellow edges, or press `[` and `]` where it should start and end. More tools are under "Trim, add or delete" |
 
 Still stuck? [Open an issue](https://github.com/PhilosHimm/volleyball-highlight-tagger/issues) with the message you saw. Issues are public, so leave out names and videos of players.
 

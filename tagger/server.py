@@ -18,6 +18,11 @@ LOCK = threading.Lock()
 ADDS, ADDING = [], threading.Lock()     # videos being prepared from the home screen, one at a time
 CHOOSING, THUMBS = threading.Lock(), threading.Semaphore(3)
 JOB = {"running": False, "done": 0, "total": 0, "message": "", "error": "", "results": []}
+RESTORED = set()    # videos whose tags came back from the copy when the tagger started
+
+
+class Damaged(ValueError):
+    pass
 
 
 def folder_of(name):
@@ -26,12 +31,42 @@ def folder_of(name):
     return SESSIONS / name
 
 
+def parse_state(f):
+    """A video's rallies and tags. Raises Damaged when the file can't be used, for example after a power cut."""
+    try:
+        st = json.loads(f.read_text(encoding="utf-8"))
+        st["rev"], st["source"], st["duration"]
+        for r in st["rallies"]:
+            r["id"], r["start"], r["end"], r["kind"], r["status"], [t["player"] for t in r["tags"]]
+        return st
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Damaged("The file with this video's tags is damaged") from e
+
+
+def parse_people(f):
+    try:
+        people = json.loads(f.read_text(encoding="utf-8"))
+        [(p["id"], p["name"]) for p in people]
+        return people
+    except (ValueError, KeyError, TypeError) as e:
+        raise Damaged("The file with your players' names is damaged") from e
+
+
 def read(name):
-    return json.loads((folder_of(name) / "state.json").read_text(encoding="utf-8"))
+    return parse_state(folder_of(name) / "state.json")
+
+
+def readable():
+    """Every video whose file can be read, with its contents. One damaged file must not stop the others."""
+    for name in names():
+        try:
+            yield name, read(name)
+        except Damaged:
+            pass
 
 
 def roster():
-    return json.loads(PLAYERS.read_text(encoding="utf-8")) if PLAYERS.exists() else []
+    return parse_people(PLAYERS) if PLAYERS.exists() else []
 
 
 def load(name):
@@ -79,13 +114,20 @@ def home():
     """Everything the home screen shows."""
     videos, clips = [], {}
     for name in names():
-        st = read(name); rallies = st["rallies"]; out = HIGHLIGHTS / name
+        out = HIGHLIGHTS / name; exported = out.is_dir() and any(out.iterdir())
+        try:
+            st = read(name)
+        except Damaged:
+            videos.append({"name": name, "duration": 0, "done": 0, "strip": [], "missing": False, "exported": exported, "damaged": True,
+                           "copy": usable(SESSIONS / name / "state.bak", parse_state)})
+            continue
+        rallies = st["rallies"]
         for r in rallies:
             for t in r["tags"]:
                 clips[t["player"]] = clips.get(t["player"], 0) + 1
         videos.append({"name": name, "duration": st["duration"], "done": sum(r["status"] != "todo" for r in rallies),
                        "edited": (SESSIONS / name / "state.json").stat().st_mtime, "missing": not Path(st["source"]).is_file(),
-                       "exported": out.is_dir() and any(out.iterdir()),
+                       "exported": exported, "restored": name in RESTORED,
                        "strip": [[r["start"], r["end"], "maybe" if r["status"] == "todo" and r["kind"] == "maybe" else r["status"]] for r in rallies]})
     with ADDING:
         adds = [{k: a[k] for k in ("id", "name", "state", "text", "part")} for a in ADDS]
@@ -125,8 +167,8 @@ def choose():
     if not CHOOSING.acquire(blocking=False):
         raise ValueError("The window for choosing videos is already open. Look behind this one.")
     try:
-        last = max((SESSIONS / n / "state.json" for n in names()), key=lambda f: f.stat().st_mtime, default=None)
-        folder = Path(read(last.parent.name)["source"]).parent if last else Path.home() / "Videos"
+        last = max(readable(), key=lambda x: (SESSIONS / x[0] / "state.json").stat().st_mtime, default=None)
+        folder = Path(last[1]["source"]).parent if last else Path.home() / "Videos"
         r = subprocess.run([sys.executable, "-c", PICKER, str(folder) if folder.is_dir() else ""], capture_output=True, text=True)
         if r.returncode:
             raise ValueError("The window for choosing videos could not open. Drop videos on “Add volleyball videos” instead.")
@@ -213,16 +255,56 @@ def stop_adding(aid):
 
 def write_json(path, data):
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, indent=1, ensure_ascii=False))
+        f.flush(); os.fsync(f.fileno())     # on the disk before it takes the old one's place, so a power cut can't empty it
+    for wait in (.05, .1, .2, .4, None):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:             # Windows refuses for a moment while something else reads the file
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def write_kept(path, data):
+    """write_json for files that can't be made again: keeps the previous version next to it as .bak."""
+    if path.exists():
+        shutil.copyfile(path, path.with_suffix(".bak"))
+    write_json(path, data)
+
+
+def usable(f, parse):
+    try:
+        parse(f); return True
+    except (OSError, Damaged):
+        return False
+
+
+def repair():
+    """Run once at startup: put the copy back where the file itself is damaged."""
+    for f, parse in [(PLAYERS, parse_people)] + [(SESSIONS / n / "state.json", parse_state) for n in names()]:
+        bak = f.with_suffix(".bak")
+        if not f.exists() or usable(f, parse) or not usable(bak, parse):
+            continue
+        os.replace(f, f.with_suffix(".damaged"))
+        data = parse(bak)
+        if f != PLAYERS:
+            RESTORED.add(f.parent.name)
+            if not data.get("players") and usable(PLAYERS, parse_people):      # a player may have been removed since the copy
+                ids = {p["id"] for p in roster()}
+                for r in data["rallies"]:
+                    r["tags"] = [t for t in r["tags"] if t["player"] in ids]
+                    if r["status"] == "tagged" and not r["tags"]:
+                        r["status"] = "todo"
+        write_json(f, data)
 
 
 def merge_players():
     """Move players kept inside a video's own file to the shared list. The same name is the same player."""
     with LOCK:
-        for name in names():
-            st = read(name)
-            if not st["players"]:
+        for name, st in readable():
+            if not st.get("players"):
                 continue
             people, same = roster(), {}
             for p in st["players"]:
@@ -234,7 +316,7 @@ def merge_players():
                 tags = {same[t["player"]]: {**t, "player": same[t["player"]]} for t in reversed(r["tags"])}
                 r["tags"] = list(tags.values())[::-1]
             st.update(players=[], rev=st["rev"] + 1)
-            write_json(PLAYERS, people); write_json(folder_of(name) / "state.json", st)
+            write_kept(PLAYERS, people); write_kept(folder_of(name) / "state.json", st)
 
 
 def change_player(data):
@@ -255,8 +337,8 @@ def change_player(data):
             else:
                 who["name"] = name
         elif op == "remove":
-            for name in names():
-                st, hit = read(name), False
+            for name, st in readable():
+                hit = False
                 for r in st["rallies"]:
                     keep = [t for t in r["tags"] if t["player"] != who["id"]]
                     if len(keep) != len(r["tags"]):
@@ -264,19 +346,19 @@ def change_player(data):
                         if not keep:
                             r["status"] = "todo"
                 if hit:
-                    st["rev"] += 1; write_json(folder_of(name) / "state.json", st)
+                    st["rev"] += 1; write_kept(folder_of(name) / "state.json", st)
             if (SAMPLES / "labels.json").exists():
                 write_json(SAMPLES / "labels.json", {k: v for k, v in labels().items() if v != who["id"]})
             people.remove(who)
         else:
             raise ValueError("Unknown change")
-        write_json(PLAYERS, people)
+        write_kept(PLAYERS, people)
         return people
 
 
 def clip_counts(pid):
     """How many clips a player is tagged on, per video."""
-    n = {name: sum(any(t["player"] == pid for t in r["tags"]) for r in read(name)["rallies"]) for name in names()}
+    n = {name: sum(any(t["player"] == pid for t in r["tags"]) for r in st["rallies"]) for name, st in readable()}
     return {k: v for k, v in n.items() if v}
 
 
@@ -293,7 +375,11 @@ def save(name, new):
         if new.get("rev") != cur["rev"]:
             return None
         ids = {p["id"] for p in roster()}
+        if len({r["id"] for r in new["rallies"]}) != len(new["rallies"]):
+            raise ValueError("Two highlights have the same id")
         for r in new["rallies"]:
+            if r.get("status") not in ("todo", "tagged", "skipped", "notrally") or r.get("kind") not in ("auto", "maybe", "manual") or not isinstance(r.get("tags"), list):
+                raise ValueError("A highlight is not valid")
             r["start"], r["end"] = float(r["start"]), float(r["end"])
             if r.get("full"):
                 a, b = r["full"]; r["full"] = [float(a), float(b)]
@@ -303,7 +389,7 @@ def save(name, new):
             if any(t["player"] not in ids for t in r["tags"]):
                 raise ValueError("A tagged player is no longer on the list. Reload the page.")
         cur.update(rallies=sorted(new["rallies"], key=lambda r: r["start"]), rev=cur["rev"] + 1)
-        write_json(folder_of(name) / "state.json", cur)
+        write_kept(folder_of(name) / "state.json", cur)
         return cur["rev"]
 
 
@@ -335,8 +421,43 @@ def recorded(path):
         return ""
 
 
+def put_back(aside, out):
+    """Return earlier exports that were moved aside by an export that did not finish."""
+    for f in [f for f in aside.rglob("*") if f.is_file()]:
+        dst = out / f.relative_to(aside)
+        if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True); os.replace(f, dst)
+    shutil.rmtree(aside, ignore_errors=True)
+
+
+def swap_in(stage, aside, out, old, new):
+    """Replace the old files with the finished new ones. If one can't be replaced, everything goes back as it was."""
+    placed, rel = [], ""
+    try:
+        for rel in dict.fromkeys(old + new):
+            f, dst = out / rel, aside / rel
+            if f.is_file():
+                dst.parent.mkdir(parents=True, exist_ok=True); os.replace(f, dst)
+            elif f.exists():
+                raise RuntimeError(f"There is a folder where “{rel}” should go. Move it, then export again.")
+        for rel in new:
+            (out / rel).parent.mkdir(exist_ok=True); os.replace(stage / rel, out / rel); placed.append(rel)
+    except Exception as e:
+        for done in placed:
+            (out / done).unlink(missing_ok=True)
+        put_back(aside, out)
+        if isinstance(e, PermissionError):
+            raise RuntimeError(f"“{rel}” could not be replaced. If it is open in a video player, close it and export again.") from e
+        raise
+    shutil.rmtree(aside, ignore_errors=True)
+    for d in {(out / rel).parent for rel in old} - {out}:
+        if d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
+
+
 def export(name, mode, chosen=None):
     """mode: "highlight" or "full". chosen: ids of the players to export, or None for everyone."""
+    stage, manifest = SESSIONS / name / "new", SESSIONS / name / "exported.json"
     try:
         st = load(name)
         src = Path(st["source"])
@@ -375,46 +496,44 @@ def export(name, mode, chosen=None):
                 tmp = cache / f"partial_{key}"
                 convert(src, tmp, 1080, a, b - a, cfr=True, qp=20); tmp.replace(cache / key)
             JOB["done"] += 1
-        # Remove only files this tool wrote last time, and leave players who were not chosen alone.
-        redo, kept = {label.lower() for _, label, _ in jobs}, []
-        manifest = SESSIONS / name / "exported.json"
-        if manifest.exists():
-            for rel in json.loads(manifest.read_text(encoding="utf-8")):
-                if chosen is not None and rel.split("/")[0].lower() not in redo:
-                    kept.append(rel); continue
-                f = out / rel
-                f.unlink(missing_ok=True)
-                if f.parent != out and f.parent.is_dir() and not any(f.parent.iterdir()):
-                    f.parent.rmdir()
-        written = kept
+        # Everything is made in a folder of its own first, so a problem on the way leaves the last export untouched.
+        aside = SESSIONS / name / "old"
+        put_back(aside, out); shutil.rmtree(stage, ignore_errors=True)
         original = Path(st.get("original") or src)
-        when = recorded(original) if original.is_file() else ""
+        when, new = recorded(original) if original.is_file() else "", []
         for who, label, clips in jobs:
             JOB["message"] = f"Making the reel for {who}"
-            d = out / label; d.mkdir(exist_ok=True)
+            d = stage / label; d.mkdir(parents=True)
             for key, fname, _ in clips:
-                shutil.copyfile(cache / key, d / fname); written.append(f"{label}/{fname}")
-                write_json(manifest, written)
-            times = f"{label}/{label} - clip times.txt"
+                shutil.copyfile(cache / key, d / fname)
+            times, reel = f"{label} - clip times.txt", f"{label} - all highlights.mp4"
             head = [f"{who} - clip times", "", f"Original video: {original.name}"] + ([f"Recorded: {when}"] if when else [])
-            written.append(times); write_json(manifest, written)
-            (out / times).write_text("\n".join(head + ["", "Start - end in the original video:", ""] + [c[2] for c in clips]) + "\n",
-                                     encoding="utf-8-sig")
+            (d / times).write_text("\n".join(head + ["", "Start - end in the original video:", ""] + [c[2] for c in clips]) + "\n",
+                                   encoding="utf-8-sig")
             listing = SESSIONS / name / "concat.txt"
             listing.write_text("".join(f"file 'clips/{k}'\n" for k, *_ in clips), encoding="utf-8")
-            reel = f"{label}/{label} - all highlights.mp4"
-            written.append(reel); write_json(manifest, written)
-
             r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy",
-                                "-movflags", "+faststart", str(out / reel)], capture_output=True, text=True)
+                                "-movflags", "+faststart", str(d / reel)], capture_output=True, text=True)
             if r.returncode:
                 raise RuntimeError(r.stderr[-500:])
+            new += [f"{label}/{x}" for x in (*(c[1] for c in clips), times, reel)]
             JOB["done"] += 1
             JOB["results"].append({"player": who, "clips": len(clips)})
+        # Replace only files this tool wrote last time, and leave players who were not chosen alone.
+        JOB["message"] = "Saving"
+        redo, before = {label.lower() for _, label, _ in jobs}, json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else []
+        old = [rel for rel in before if chosen is None or rel.split("/")[0].lower() in redo]
+        write_json(manifest, list(dict.fromkeys(before + new)))     # if this stops half way, the next export still knows every file
+        try:
+            swap_in(stage, aside, out, old, new)
+        except Exception:
+            write_json(manifest, before); raise
+        write_json(manifest, [rel for rel in before if rel not in old] + new)
         JOB["message"] = f"Saved to {out}"
     except Exception as e:
-        JOB["error"] = str(e)
+        JOB["error"] = str(e).rstrip(". ") + "." + (" Your last export is unchanged." if manifest.exists() else "")
     finally:
+        shutil.rmtree(stage, ignore_errors=True)
         JOB["running"] = False
 
 
@@ -475,9 +594,11 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             self.close_connection = True
         except KeyError as e:
-            self.reply(404, {"error": str(e)})
-        except (ValueError, TypeError) as e:
+            self.reply(404, {"error": str(e.args[0]) if e.args else "Not found"})
+        except (ValueError, TypeError, AttributeError) as e:
             self.reply(400, {"error": str(e)})
+        except Exception as e:      # always answer: without one the page thinks the tagger was closed
+            self.reply(500, {"error": f"Windows could not read or write a file. Check that the disk isn't full. ({e.strerror or e})" if isinstance(e, OSError) else str(e)})
 
     def do_GET(self):
         self.handle_any(self.get)
@@ -533,10 +654,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Range", f"bytes {a}-{b}/{size}")
         self.send_header("Accept-Ranges", "bytes"); self.send_header("Content-Type", "video/mp4")
         self.send_header("Content-Length", str(b - a + 1)); self.end_headers()
-        with open(path, "rb") as f:
-            f.seek(a); left = b - a + 1
-            while left and (chunk := f.read(min(1 << 20, left))):
-                self.wfile.write(chunk); left -= len(chunk)
+        try:
+            with open(path, "rb") as f:
+                f.seek(a); left = b - a + 1
+                while left and (chunk := f.read(min(1 << 20, left))):
+                    self.wfile.write(chunk); left -= len(chunk)
+        except OSError:             # too late for an error message, the video has started
+            self.close_connection = True
 
     def post(self, p):
         # Requiring JSON stops other websites from posting here.
@@ -590,7 +714,7 @@ if __name__ == "__main__":
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
         print("The tagger is already running."); webbrowser.open(url); sys.exit()
-    merge_players()
+    repair(); merge_players()
     print(f"Tagger running at {url}\nClose this window to stop it.")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
